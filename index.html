@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GO WITH SU — Khám Phá Cung Đường Thiên Nhiên</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <meta name="description" content="Chuyên tổ chức các cung đường trekking, leo núi, hiking và phượt trải nghiệm thiên nhiên hoang sơ Việt Nam." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            moss: { DEFAULT: '#2a4d14', dark: '#1f3b0e', tint: '#f4f7f1' },
+            ink: { DEFAULT: '#111111', muted: '#52525b' },
+          },
+          fontFamily: {
+            sans: ['"Lora"', 'Georgia', 'serif'],
+            serif: ['"Lora"', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-[#faf9f6] text-[#111111] min-h-screen flex flex-col has-mobile-nav">
+
+  <!-- Editorial Minimalist Navbar -->
+  <header class="sticky top-0 z-40 glass-nav">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <a href="index.html" class="flex items-center gap-3">
+          <img src="assets/logo.png" alt="GO WITH SU" class="h-9 md:h-10 w-auto object-contain" />
+          <span data-site-title class="text-sm sm:text-base font-bold tracking-[0.12em] uppercase text-[#2a4d14]">GO WITH SU</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-8 text-sm text-neutral-700">
+          <a href="#tours" class="hover:text-[#2a4d14] transition-colors">Cung đường</a>
+          <a href="#schedules" class="hover:text-[#2a4d14] transition-colors">Lịch khởi hành</a>
+          <a href="gallery.html" class="hover:text-[#2a4d14] transition-colors">Kho ảnh chuyến đi</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="nav-zalo-btn"
+            class="px-4 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs sm:text-sm font-medium tracking-wide transition-colors"
+          >
+            Tư vấn Zalo
+          </button>
+
+          <button
+            type="button"
+            id="mobile-menu-btn"
+            aria-label="Mở menu"
+            aria-expanded="false"
+            class="md:hidden p-2 rounded-lg text-neutral-800 hover:bg-neutral-100"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="mobile-menu" class="hidden md:hidden pb-4 pt-2 border-t border-neutral-200 space-y-1 text-sm">
+        <a href="#tours" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Cung đường</a>
+        <a href="#schedules" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Lịch khởi hành</a>
+        <a href="gallery.html" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Kho ảnh chuyến đi</a>
+        <a href="#consultation" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Để lại SĐT tư vấn</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Book-Editorial Hero Banner -->
+    <section class="relative bg-[#111111] text-white overflow-hidden">
+      <div class="absolute inset-0">
+        <img
+          id="hero-banner-img"
+          src=""
+          alt="Hành trình chinh phục thiên nhiên"
+          class="w-full h-full object-cover object-center opacity-50"
+        />
+        <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/75"></div>
+      </div>
+
+      <div class="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-28">
+        <div class="max-w-2xl">
+          <p class="text-xs italic tracking-[0.18em] uppercase text-neutral-300 mb-3">
+            Nhật ký những cung đường
+          </p>
+          <h1 class="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.2]">
+            Đi sâu vào thiên nhiên,<br />chạm đỉnh mây ngàn.
+          </h1>
+          <p class="mt-4 text-sm sm:text-base text-neutral-200 leading-relaxed max-w-xl">
+            Khám phá những cung đường nguyên sơ cùng đội ngũ dẫn đường bản địa và cộng đồng yêu thiên nhiên.
+          </p>
+
+          <!-- Clean Search Bar -->
+          <form id="hero-search-form" class="mt-8 bg-white rounded-xl p-1.5 shadow-md flex flex-col sm:flex-row gap-1.5 max-w-xl">
+            <input
+              type="text"
+              id="hero-search-input"
+              placeholder="Tìm tên cung đường (VD: Tà Xùa, Lảo Thẩn...)"
+              class="flex-1 px-4 py-2.5 rounded-lg text-[#111111] placeholder:text-neutral-400 text-sm focus:outline-none"
+            />
+            <select
+              id="hero-category-select"
+              aria-label="Chọn thể loại"
+              class="sm:w-36 px-3 py-2.5 rounded-lg bg-[#faf9f6] text-[#111111] text-sm focus:outline-none border border-neutral-200"
+            >
+              <option value="Tất cả">Tất cả</option>
+              <option value="Trekking">Trekking</option>
+              <option value="Hiking">Hiking</option>
+              <option value="Phượt">Phượt</option>
+            </select>
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white font-medium text-sm transition-colors shrink-0"
+            >
+              Tìm kiếm
+            </button>
+          </form>
+
+          <!-- Subtle Meta Row -->
+          <div class="mt-6 flex items-center gap-5 text-xs text-neutral-300">
+            <span><strong id="stat-tours-count" class="text-white">—</strong> cung đường</span>
+            <span class="opacity-40">·</span>
+            <span><strong id="stat-schedules-count" class="text-white">—</strong> đợt khởi hành</span>
+            <span class="opacity-40">·</span>
+            <a href="gallery.html" class="underline underline-offset-4 hover:text-white">Kho ảnh chuyến đi →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tours Catalog Section -->
+    <section id="tours" class="py-16 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-8">
+          <div>
+            <p class="text-xs uppercase tracking-[0.2em] text-[#2a4d14] mb-1">Mục lục hành trình</p>
+            <h2 class="text-2xl sm:text-3xl font-bold text-[#111111] tracking-tight">Cung đường nổi bật</h2>
+          </div>
+          <p id="tours-result-summary" class="text-xs sm:text-sm italic text-neutral-500">Đang tải...</p>
+        </div>
+
+        <!-- Inline Filters -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 mb-8 border-b border-neutral-200">
+          <div id="category-filter-bar" class="flex flex-wrap items-center gap-2"></div>
+          <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <span class="text-xs text-neutral-500">Độ khó</span>
+            <div id="difficulty-filter-bar" class="flex flex-wrap items-center gap-1"></div>
+          </div>
+        </div>
+
+        <div id="active-search-bar" class="hidden mb-6 flex items-center justify-between text-xs sm:text-sm bg-white border border-neutral-200 rounded-lg px-4 py-2.5">
+          <span class="text-neutral-600">Đang lọc: <strong id="active-search-term" class="text-[#111111]"></strong></span>
+          <button type="button" id="clear-filters-btn" class="font-medium text-[#2a4d14] underline underline-offset-4">Xóa lọc</button>
+        </div>
+
+        <!-- Tour Cards Grid -->
+        <div id="tours-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-xl border border-neutral-200 p-4 space-y-3">
+            <div class="aspect-[16/10] rounded-lg skeleton"></div>
+            <div class="h-5 w-3/4 rounded skeleton"></div>
+            <div class="h-4 w-1/2 rounded skeleton"></div>
+          </div>
+          <div class="bg-white rounded-xl border border-neutral-200 p-4 space-y-3 hidden md:block">
+            <div class="aspect-[16/10] rounded-lg skeleton"></div>
+            <div class="h-5 w-2/3 rounded skeleton"></div>
+            <div class="h-4 w-1/2 rounded skeleton"></div>
+          </div>
+          <div class="bg-white rounded-xl border border-neutral-200 p-4 space-y-3 hidden lg:block">
+            <div class="aspect-[16/10] rounded-lg skeleton"></div>
+            <div class="h-5 w-4/5 rounded skeleton"></div>
+            <div class="h-4 w-1/3 rounded skeleton"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Upcoming Open Schedules Section -->
+    <section id="schedules" class="py-16 sm:py-20 bg-white border-y border-neutral-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="mb-8">
+          <p class="text-xs uppercase tracking-[0.2em] text-[#2a4d14] mb-1">Kế hoạch sắp tới</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-[#111111] tracking-tight">Lịch khởi hành</h2>
+          <p class="mt-1.5 text-sm text-neutral-500">Chọn đợt phù hợp và nhắn trực tiếp qua Zalo để nhận thông tin chi tiết.</p>
+        </div>
+
+        <div id="schedules-container" class="rounded-xl border border-neutral-200 overflow-hidden bg-white">
+          <div class="p-6 space-y-3">
+            <div class="h-10 rounded-lg skeleton"></div>
+            <div class="h-10 rounded-lg skeleton"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Minimalist Consultation Section -->
+    <section id="consultation" class="py-16 sm:py-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-white rounded-xl border border-neutral-200 p-7 sm:p-10 lg:p-12">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+            <div class="lg:col-span-5 space-y-4">
+              <p class="text-xs uppercase tracking-[0.2em] text-[#2a4d14]">Tư vấn hành trình</p>
+              <h2 class="text-2xl sm:text-3xl font-bold text-[#111111] leading-snug">
+                Cần gợi ý cung đường phù hợp thể lực?
+              </h2>
+              <p class="text-sm text-neutral-600 leading-relaxed">
+                Nhắn tin Zalo hoặc để lại số điện thoại để đội ngũ GO WITH SU gửi lịch trình chi tiết, danh sách đồ dùng cần chuẩn bị và lịch ghép đoàn gần nhất.
+              </p>
+              <div class="pt-2 flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  id="cta-zalo-btn"
+                  class="px-5 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white font-medium text-sm transition-colors"
+                >
+                  Chat Zalo ngay
+                </button>
+                <a
+                  href="gallery.html"
+                  class="px-5 py-2.5 rounded-lg border border-neutral-300 hover:border-[#111111] text-[#111111] font-medium text-sm transition-colors"
+                >
+                  Xem Kho ảnh
+                </a>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7">
+              <form id="home-lead-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="lead-name" class="block text-xs font-semibold text-neutral-700 mb-1.5">Họ và tên *</label>
+                    <input
+                      id="lead-name"
+                      name="customer_name"
+                      type="text"
+                      required
+                      placeholder="Nguyễn Minh Anh"
+                      class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]"
+                    />
+                  </div>
+                  <div>
+                    <label for="lead-phone" class="block text-xs font-semibold text-neutral-700 mb-1.5">Số điện thoại Zalo *</label>
+                    <input
+                      id="lead-phone"
+                      name="zalo_phone"
+                      type="tel"
+                      required
+                      placeholder="09xx xxx xxx"
+                      class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="lead-tour" class="block text-xs font-semibold text-neutral-700 mb-1.5">Cung đường quan tâm</label>
+                    <select
+                      id="lead-tour"
+                      name="tour_name"
+                      class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm bg-white focus:outline-none focus:border-[#2a4d14]"
+                    >
+                      <option value="GENERAL">Cần tư vấn chọn cung phù hợp</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="lead-pax" class="block text-xs font-semibold text-neutral-700 mb-1.5">Số người dự kiến</label>
+                    <input
+                      id="lead-pax"
+                      name="pax_count"
+                      type="number"
+                      min="1"
+                      max="100"
+                      value="2"
+                      class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="lead-note" class="block text-xs font-semibold text-neutral-700 mb-1.5">Ghi chú</label>
+                  <textarea
+                    id="lead-note"
+                    name="note"
+                    rows="2"
+                    placeholder="Thời gian rảnh dự kiến hoặc yêu cầu riêng..."
+                    class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]"
+                  ></textarea>
+                </div>
+
+                <button
+                  type="submit"
+                  id="home-lead-submit"
+                  class="px-6 py-2.5 rounded-lg bg-[#111111] hover:bg-[#2a4d14] text-white font-medium text-sm transition-colors inline-flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  <span>Gửi yêu cầu tư vấn</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="bg-white border-t border-neutral-200 text-neutral-600">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-md">
+          <div class="flex items-center gap-2.5">
+            <img src="assets/logo.png" alt="GO WITH SU" class="h-8 w-auto object-contain" />
+            <span data-site-title class="text-sm font-bold tracking-[0.12em] uppercase text-[#2a4d14]">GO WITH SU</span>
+          </div>
+          <p data-footer-about class="text-xs text-neutral-500 leading-relaxed">
+            Chuyên tổ chức các cung đường trekking, leo núi và khám phá thiên nhiên hoang sơ Việt Nam.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-6 text-xs text-neutral-700">
+          <a href="#tours" class="hover:text-[#2a4d14]">Cung đường</a>
+          <a href="#schedules" class="hover:text-[#2a4d14]">Lịch khởi hành</a>
+          <a href="gallery.html" class="hover:text-[#2a4d14]">Kho ảnh</a>
+          <a data-zalo-link href="https://zalo.me/" target="_blank" rel="noopener noreferrer" class="hover:text-[#2a4d14]">
+            Zalo: <span data-zalo-phone>—</span>
+          </a>
+          <a href="admin.html" class="text-neutral-400 hover:text-[#111111]">Quản trị</a>
+        </div>
+      </div>
+
+      <div class="mt-8 pt-6 border-t border-neutral-100 text-xs text-neutral-400 flex items-center justify-between">
+        <span>&copy; <span id="footer-year"></span> <span data-site-title>GO WITH SU</span>.</span>
+        <span class="italic">Less is more.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation: Trang chủ · Trekking · Hiking · Phượt -->
+  <nav id="mobile-bottom-nav" aria-label="Điều hướng di động" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-neutral-200">
+    <div class="grid grid-cols-4 h-16 max-w-lg mx-auto">
+      <button type="button" data-mobile-nav="Tất cả" data-active="true" class="mobile-nav-item flex flex-col items-center justify-center gap-1 text-[11px]">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"/>
+        </svg>
+        <span>Trang chủ</span>
+      </button>
+
+      <button type="button" data-mobile-nav="Trekking" data-active="false" class="mobile-nav-item flex flex-col items-center justify-center gap-1 text-[11px]">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 19l6-12 4.5 8 2.5-4.5L21 19H3z"/>
+          <path d="M9 7l1.8 3.2"/>
+        </svg>
+        <span>Trekking</span>
+      </button>
+
+      <button type="button" data-mobile-nav="Hiking" data-active="false" class="mobile-nav-item flex flex-col items-center justify-center gap-1 text-[11px]">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3l-5 7h3l-4 7h12l-4-7h3l-5-7z"/>
+          <path d="M12 17v4"/>
+        </svg>
+        <span>Hiking</span>
+      </button>
+
+      <button type="button" data-mobile-nav="Phượt" data-active="false" class="mobile-nav-item flex flex-col items-center justify-center gap-1 text-[11px]">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="5.5" cy="17" r="3"/>
+          <circle cx="18.5" cy="17" r="3"/>
+          <path d="M8.5 17h4l3-7h-4.5L8 14"/>
+          <path d="M14 7h3l1.5 10"/>
+        </svg>
+        <span>Phượt</span>
+      </button>
+    </div>
+  </nav>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

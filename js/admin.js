@@ -1,0 +1,1274 @@
+/**
+ * GoWithSu Admin Dashboard Logic (admin.html)
+ * Handles password authentication (sessionStorage token),
+ * client-side Canvas image compression (max-width 1600px, JPEG 0.82 -> Base64),
+ * visual itinerary_json editor, and 5 CRUD tabs: Tours, Schedules, Leads, Photo_Albums, Config.
+ */
+(function () {
+  'use strict';
+
+  const cfg = window.GoWithSu;
+  const api = window.GoWithSuAPI;
+
+  const state = {
+    activeTab: 'tours',
+    leadFilter: 'ALL',
+    config: {},
+    tours: [],
+    schedules: [],
+    leads: [],
+    albums: [],
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    bindAuthEvents();
+    bindTabEvents();
+    bindModalEvents();
+    bindTourFormEvents();
+    bindScheduleFormEvents();
+    bindAlbumFormEvents();
+    bindConfigFormEvents();
+
+    // Auto-login if session token exists
+    if (api.getAdminToken()) {
+      showDashboard();
+      loadAdminData();
+    } else {
+      showLogin();
+    }
+
+    window.addEventListener('admin:unauthorized', (e) => {
+      cfg.showToast(e.detail || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 'error');
+      showLogin();
+    });
+  });
+
+  /* =========================================================================
+     AUTHENTICATION & VIEW SWITCHING
+     ========================================================================= */
+  function showLogin() {
+    document.getElementById('admin-dashboard')?.classList.add('hidden');
+    document.getElementById('admin-login-screen')?.classList.remove('hidden');
+    document.getElementById('admin-password')?.focus();
+  }
+
+  function showDashboard() {
+    document.getElementById('admin-login-screen')?.classList.add('hidden');
+    document.getElementById('admin-dashboard')?.classList.remove('hidden');
+    switchTab(state.activeTab);
+  }
+
+  function bindAuthEvents() {
+    const loginForm = document.getElementById('admin-login-form');
+    const loginBtn = document.getElementById('admin-login-btn');
+    const errEl = document.getElementById('login-error-msg');
+
+    loginForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const password = document.getElementById('admin-password').value;
+      if (!password) return;
+
+      errEl?.classList.add('hidden');
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Đang xác thực...';
+
+      try {
+        await api.adminLogin(password);
+        document.getElementById('admin-password').value = '';
+        showDashboard();
+        cfg.showToast('Đăng nhập quản trị thành công!', 'success');
+        await loadAdminData();
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = err.message || 'Mật khẩu không đúng.';
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Đăng nhập quản trị';
+      }
+    });
+
+    document.getElementById('admin-logout-btn')?.addEventListener('click', () => {
+      api.setAdminToken('');
+      cfg.showToast('Đã đăng xuất khỏi trang quản trị.', 'info');
+      showLogin();
+    });
+
+    document.getElementById('admin-refresh-btn')?.addEventListener('click', () => {
+      loadAdminData();
+    });
+  }
+
+  async function loadAdminData() {
+    const loader = document.getElementById('admin-loading');
+    loader?.classList.remove('hidden');
+
+    try {
+      let data;
+      try {
+        data = await api.getAdminData();
+      } catch (err) {
+        // Fallback: if backend hasn't implemented getAdminData yet, load public initData so UI stays usable
+        if (/unknown|không hợp lệ|action/i.test(err.message || '')) {
+          const pub = await api.getInitData(true);
+          data = { ...pub, leads: [] };
+          cfg.showToast('Đã tải dữ liệu cơ bản (chưa có action getAdminData trên GAS).', 'info');
+        } else {
+          throw err;
+        }
+      }
+
+      state.config = data.config || {};
+      state.tours = data.tours || [];
+      state.schedules = data.schedules || [];
+      state.leads = data.leads || [];
+      state.albums = data.albums || [];
+
+      cfg.applySiteConfig(state.config);
+      updateTabCounts();
+      renderToursTab();
+      renderSchedulesTab();
+      renderLeadsTab();
+      renderAlbumsTab();
+      populateConfigTab();
+    } catch (err) {
+      cfg.showToast(err.message || 'Không thể tải dữ liệu quản trị.', 'error');
+    } finally {
+      loader?.classList.add('hidden');
+    }
+  }
+
+  function updateTabCounts() {
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    };
+    setText('tab-count-tours', state.tours.length);
+    setText('tab-count-schedules', state.schedules.length);
+    setText('tab-count-leads', state.leads.length);
+    setText('tab-count-albums', state.albums.length);
+    setText('mob-count-tours', state.tours.length);
+    setText('mob-count-schedules', state.schedules.length);
+    setText('mob-count-leads', state.leads.length);
+    setText('mob-count-albums', state.albums.length);
+  }
+
+  function bindTabEvents() {
+    document.querySelectorAll('.admin-tab-btn, .admin-mobile-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+      const active = btn.dataset.tab === tabName;
+      btn.className = `admin-tab-btn px-4 py-2 rounded-lg whitespace-nowrap transition-colors ${
+        active
+          ? 'bg-[#2a4d14] text-white'
+          : 'text-neutral-600 hover:bg-[#f4f7f1] hover:text-[#2a4d14]'
+      }`;
+    });
+    document.querySelectorAll('.admin-mobile-tab').forEach((btn) => {
+      btn.setAttribute('data-active', String(btn.dataset.tab === tabName));
+    });
+    document.querySelectorAll('.admin-panel').forEach((panel) => {
+      panel.classList.toggle('hidden', panel.id !== `panel-${tabName}`);
+    });
+  }
+
+  function bindModalEvents() {
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById(btn.dataset.closeModal)?.classList.add('hidden');
+      });
+    });
+
+    ['tour-modal', 'schedule-modal', 'album-modal'].forEach((id) => {
+      const modal = document.getElementById(id);
+      modal?.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+    });
+  }
+
+  /* =========================================================================
+     CLIENT-SIDE CANVAS IMAGE COMPRESSION (max-width 1600px, JPEG 0.82)
+     ========================================================================= */
+  function compressImageToBase64(file, maxWidth = 1600, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không thể đọc file ảnh.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ.'));
+        img.onload = () => {
+          let width = img.naturalWidth || img.width;
+          let height = img.naturalHeight || img.height;
+
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          const base64 = dataUrl.split(',')[1];
+          const cleanName = (file.name || 'image').replace(/\.[^/.]+$/, '') + '.jpg';
+          resolve({ base64, dataUrl, fileName: cleanName, mimeType: 'image/jpeg' });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function compressAndUploadToDrive(file, folderType = 'TOUR') {
+    const compressed = await compressImageToBase64(file, 1600, 0.82);
+    const res = await api.uploadImage({
+      folderType,
+      base64: compressed.dataUrl,
+      filename: compressed.fileName,
+    });
+    const fileId = res?.fileId || res?.file_id || res?.id || (typeof res === 'string' ? res : '');
+    if (!fileId) {
+      throw new Error('Máy chủ không trả về Drive File ID sau khi upload.');
+    }
+    return { fileId, previewUrl: compressed.dataUrl };
+  }
+
+  /* =========================================================================
+     TAB 1: TOURS CRUD + VISUAL ITINERARY_JSON EDITOR
+     ========================================================================= */
+  function renderToursTab() {
+    const list = document.getElementById('admin-tours-list');
+    if (!list) return;
+
+    if (!state.tours.length) {
+      list.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">Chưa có tour nào. Nhấn "+ Thêm Tour mới" để bắt đầu.</div>`;
+      return;
+    }
+
+    list.innerHTML = state.tours
+      .map((tour) => {
+        const thumbUrl = cfg.getDriveImageUrl(tour.thumbnail_id, 'w600', 'tour');
+        const isActive = !tour.status || String(tour.status).toUpperCase() === 'ACTIVE';
+        return `
+          <div class="bg-white rounded-xl border border-neutral-200 p-4 flex flex-col sm:flex-row gap-4 items-start">
+            <img
+              src="${thumbUrl}"
+              alt="${cfg.escapeHtml(tour.title)}"
+              onerror="this.onerror=null;this.src=window.GoWithSu.FALLBACK_IMAGES.tour;"
+              class="w-full sm:w-24 h-36 sm:h-24 rounded-lg object-cover bg-neutral-100 shrink-0"
+            />
+            <div class="flex-1 w-full min-w-0 space-y-1.5">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-extrabold text-slate-900 text-sm sm:text-base line-clamp-1">${cfg.escapeHtml(tour.title)}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                  isActive ? 'bg-[#f4f7f1] text-[#2a4d14]' : 'bg-slate-100 text-slate-500'
+                }">${cfg.escapeHtml(tour.status || 'ACTIVE')}</span>
+              </div>
+              <p class="text-xs text-slate-500 font-mono truncate">/${cfg.escapeHtml(tour.slug || '')}</p>
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 font-semibold">${cfg.escapeHtml(tour.category || 'Trekking')}</span>
+                <span>Độ khó ${tour.difficulty || 1}/5</span>
+                <span>• ${tour.elevation_m || 0}m</span>
+                <span>• ${tour.distance_km || 0}km</span>
+                <span>• ${cfg.escapeHtml(tour.duration || '')}</span>
+              </div>
+              <div class="pt-2 flex items-center gap-2">
+                <button type="button" data-edit-tour="${cfg.escapeHtml(tour.tour_id)}" class="px-3 py-1.5 rounded-lg bg-[#f4f7f1] hover:bg-[#e7efe0] text-[#2a4d14] text-xs font-medium">
+                  Chỉnh sửa
+                </button>
+                <button type="button" data-del-tour="${cfg.escapeHtml(tour.tour_id)}" class="ml-auto px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 text-xs font-bold">
+                  Xóa
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    list.querySelectorAll('[data-edit-tour]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tour = state.tours.find((t) => String(t.tour_id) === btn.dataset.editTour);
+        if (tour) openTourModal(tour);
+      });
+    });
+
+    list.querySelectorAll('[data-del-tour]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.delTour;
+        if (!window.confirm('Bạn có chắc chắn muốn xóa tour này?')) return;
+        try {
+          await api.deleteTour(id);
+          cfg.showToast('Đã xóa tour thành công!', 'success');
+          await loadAdminData();
+        } catch (err) {
+          cfg.showToast(err.message || 'Xóa tour thất bại.', 'error');
+        }
+      });
+    });
+  }
+
+  function addSimpleListRow(containerId, value = '', placeholder = '') {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2';
+    row.innerHTML = `
+      <input type="text" value="${cfg.escapeHtml(value)}" placeholder="${cfg.escapeHtml(placeholder)}" class="flex-1 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#2a4d14]" />
+      <button type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" aria-label="Xóa dòng">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    `;
+    row.querySelector('button').addEventListener('click', () => row.remove());
+    container.appendChild(row);
+  }
+
+  function addDayRow(dayObj = {}) {
+    const container = document.getElementById('editor-days');
+    if (!container) return;
+    const nextNum = container.children.length + 1;
+    const row = document.createElement('div');
+    row.className = 'p-3 rounded-xl bg-white border border-slate-200 space-y-2';
+    row.innerHTML = `
+      <div class="flex items-center gap-2">
+        <input type="text" data-day-field="day" value="${cfg.escapeHtml(dayObj.day || `Ngày ${nextNum}`)}" placeholder="Ngày 1" class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold" />
+        <input type="text" data-day-field="title" value="${cfg.escapeHtml(dayObj.title || '')}" placeholder="Tiêu đề lịch trình trong ngày..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold" />
+        <button type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" aria-label="Xóa ngày">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <textarea data-day-field="desc" rows="2" placeholder="Mô tả chi tiết hoạt động, quãng đường, bữa ăn..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">${cfg.escapeHtml(dayObj.desc || dayObj.description || '')}</textarea>
+    `;
+    row.querySelector('button').addEventListener('click', () => row.remove());
+    container.appendChild(row);
+  }
+
+  function renderGalleryPreviews() {
+    const input = document.getElementById('tf-gallery-ids');
+    const container = document.getElementById('tf-gallery-previews');
+    if (!input || !container) return;
+    const ids = cfg.parseGalleryIds(input.value);
+    container.innerHTML = ids
+      .map(
+        (id, idx) => `
+        <div class="relative w-14 h-14 rounded-lg overflow-hidden border border-slate-200 shrink-0 group">
+          <img src="${cfg.getDriveImageUrl(id, 'w600', 'tour')}" alt="" class="w-full h-full object-cover" />
+          <button type="button" data-rm-gal="${idx}" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center opacity-90 hover:opacity-100">×</button>
+        </div>
+      `
+      )
+      .join('');
+
+    container.querySelectorAll('[data-rm-gal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const arr = cfg.parseGalleryIds(input.value);
+        arr.splice(Number(btn.dataset.rmGal), 1);
+        input.value = arr.join(',');
+        renderGalleryPreviews();
+      });
+    });
+  }
+
+  function openTourModal(tour = null) {
+    const heading = document.getElementById('tour-modal-heading');
+    if (heading) heading.textContent = tour ? `Chỉnh sửa Tour: ${tour.title}` : 'Thêm Tour mới';
+
+    document.getElementById('tf-tour-id').value = tour?.tour_id || '';
+    document.getElementById('tf-title').value = tour?.title || '';
+    document.getElementById('tf-slug').value = tour?.slug || '';
+    document.getElementById('tf-category').value = tour?.category || 'Trekking';
+    document.getElementById('tf-difficulty').value = String(tour?.difficulty || 3);
+    document.getElementById('tf-elevation').value = tour?.elevation_m ?? '';
+    document.getElementById('tf-distance').value = tour?.distance_km ?? '';
+    document.getElementById('tf-duration').value = tour?.duration || '';
+    document.getElementById('tf-zalo-prefill').value = tour?.zalo_prefill || '';
+    document.getElementById('tf-status').value = tour?.status || 'ACTIVE';
+    document.getElementById('tf-thumb-id').value = tour?.thumbnail_id || '';
+    document.getElementById('tf-gallery-ids').value = tour?.gallery_ids || '';
+
+    const thumbPrev = document.getElementById('tf-thumb-preview');
+    if (thumbPrev) {
+      thumbPrev.src = cfg.getDriveImageUrl(tour?.thumbnail_id, 'w600', 'tour');
+    }
+    renderGalleryPreviews();
+
+    // Populate visual itinerary_json editor
+    const itin = cfg.parseItineraryJson(tour?.itinerary_json);
+    ['editor-highlights', 'editor-days', 'editor-included', 'editor-checklist'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '';
+    });
+
+    (itin.highlights.length ? itin.highlights : ['']).forEach((v) =>
+      addSimpleListRow('editor-highlights', v, 'VD: Săn biển mây sống lưng khủng long')
+    );
+    (itin.days.length ? itin.days : [{ day: 'Ngày 1', title: '', desc: '' }]).forEach((d) =>
+      addDayRow(d)
+    );
+    (itin.included.length ? itin.included : ['']).forEach((v) =>
+      addSimpleListRow('editor-included', v, 'VD: Xe đưa đón 2 chiều, Porter...')
+    );
+    (itin.checklist.length ? itin.checklist : ['']).forEach((v) =>
+      addSimpleListRow('editor-checklist', v, 'VD: Giày trekking chống trượt')
+    );
+
+    document.getElementById('tour-modal')?.classList.remove('hidden');
+  }
+
+  function bindTourFormEvents() {
+    document.getElementById('btn-new-tour')?.addEventListener('click', () => openTourModal(null));
+
+    // Auto-slugify when creating new tour
+    document.getElementById('tf-title')?.addEventListener('input', (e) => {
+      if (!document.getElementById('tf-tour-id').value) {
+        document.getElementById('tf-slug').value = cfg.slugify(e.target.value);
+      }
+    });
+
+    document.getElementById('tf-thumb-id')?.addEventListener('input', (e) => {
+      const prev = document.getElementById('tf-thumb-preview');
+      if (prev) prev.src = cfg.getDriveImageUrl(e.target.value, 'w600', 'tour');
+    });
+
+    document.getElementById('tf-gallery-ids')?.addEventListener('input', renderGalleryPreviews);
+
+    // Visual editor add buttons
+    document.getElementById('btn-add-highlight')?.addEventListener('click', () =>
+      addSimpleListRow('editor-highlights', '', 'Điểm nhấn mới...')
+    );
+    document.getElementById('btn-add-day')?.addEventListener('click', () => addDayRow());
+    document.getElementById('btn-add-included')?.addEventListener('click', () =>
+      addSimpleListRow('editor-included', '', 'Dịch vụ bao gồm...')
+    );
+    document.getElementById('btn-add-checklist')?.addEventListener('click', () =>
+      addSimpleListRow('editor-checklist', '', 'Vật dụng cần chuẩn bị...')
+    );
+
+    // Thumbnail upload with Canvas compression
+    document.getElementById('tf-thumb-file')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      cfg.showToast('Đang nén ảnh (1600px, JPEG 0.82) và tải lên Drive...', 'info', 3000);
+      try {
+        const { fileId, previewUrl } = await compressAndUploadToDrive(file, 'TOUR');
+        document.getElementById('tf-thumb-id').value = fileId;
+        document.getElementById('tf-thumb-preview').src = previewUrl;
+        cfg.showToast('Đã upload ảnh bìa Tour thành công!', 'success');
+      } catch (err) {
+        cfg.showToast(err.message || 'Upload ảnh thất bại.', 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // Multi-file gallery upload with Canvas compression
+    document.getElementById('tf-gallery-files')?.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      cfg.showToast(`Đang nén và tải lên ${files.length} ảnh gallery...`, 'info', 3500);
+      const input = document.getElementById('tf-gallery-ids');
+      const existing = cfg.parseGalleryIds(input.value);
+      let uploaded = 0;
+
+      for (const file of files) {
+        try {
+          const { fileId } = await compressAndUploadToDrive(file, 'TOUR');
+          existing.push(fileId);
+          uploaded++;
+        } catch (err) {
+          cfg.showToast(`Lỗi upload ${file.name}: ${err.message}`, 'error');
+        }
+      }
+      input.value = existing.join(',');
+      renderGalleryPreviews();
+      if (uploaded > 0) {
+        cfg.showToast(`Đã tải lên ${uploaded}/${files.length} ảnh vào thư viện Tour!`, 'success');
+      }
+      e.target.value = '';
+    });
+
+    // Submit Tour Form
+    document.getElementById('tour-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('tf-save-btn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Đang lưu...';
+
+      const readList = (id) =>
+        Array.from(document.querySelectorAll(`#${id} input`))
+          .map((i) => i.value.trim())
+          .filter(Boolean);
+
+      const days = Array.from(document.querySelectorAll('#editor-days > div'))
+        .map((row) => ({
+          day: row.querySelector('[data-day-field="day"]')?.value.trim() || '',
+          title: row.querySelector('[data-day-field="title"]')?.value.trim() || '',
+          desc: row.querySelector('[data-day-field="desc"]')?.value.trim() || '',
+        }))
+        .filter((d) => d.day || d.title || d.desc);
+
+      const itineraryObj = {
+        highlights: readList('editor-highlights'),
+        days,
+        included: readList('editor-included'),
+        checklist: readList('editor-checklist'),
+      };
+
+      const title = document.getElementById('tf-title').value.trim();
+      const payload = {
+        tour_id: document.getElementById('tf-tour-id').value.trim(),
+        title,
+        slug: document.getElementById('tf-slug').value.trim() || cfg.slugify(title),
+        category: document.getElementById('tf-category').value,
+        difficulty: Number(document.getElementById('tf-difficulty').value) || 3,
+        elevation_m: Number(document.getElementById('tf-elevation').value) || 0,
+        distance_km: Number(document.getElementById('tf-distance').value) || 0,
+        duration: document.getElementById('tf-duration').value.trim(),
+        zalo_prefill:
+          document.getElementById('tf-zalo-prefill').value.trim() ||
+          `Chào admin, mình muốn nhận tư vấn chi tiết tour ${title}!`,
+        thumbnail_id: cfg.extractDriveFileId(document.getElementById('tf-thumb-id').value),
+        gallery_ids: cfg.parseGalleryIds(document.getElementById('tf-gallery-ids').value).join(','),
+        itinerary_json: JSON.stringify(itineraryObj),
+        status: document.getElementById('tf-status').value,
+      };
+
+      try {
+        await api.saveTour(payload);
+        document.getElementById('tour-modal')?.classList.add('hidden');
+        cfg.showToast('Đã lưu thông tin Tour thành công!', 'success');
+        await loadAdminData();
+      } catch (err) {
+        cfg.showToast(err.message || 'Lưu Tour thất bại.', 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Lưu thông tin Tour';
+      }
+    });
+  }
+
+  /* =========================================================================
+     TAB 2: SCHEDULES CRUD
+     ========================================================================= */
+  function renderSchedulesTab() {
+    const container = document.getElementById('admin-schedules-list');
+    if (!container) return;
+
+    const tourMap = new Map(state.tours.map((t) => [String(t.tour_id), t.title]));
+
+    if (!state.schedules.length) {
+      container.innerHTML = `<div class="p-10 text-center text-sm text-slate-500">Chưa có lịch khởi hành nào.</div>`;
+      return;
+    }
+
+    const rows = state.schedules
+      .map((sch) => {
+        const tourTitle = tourMap.get(String(sch.tour_id)) || sch.tour_id;
+        const isOpen = String(sch.status).toUpperCase() === 'OPEN';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3.5 font-bold text-slate-900 text-sm">${cfg.escapeHtml(tourTitle)}</td>
+            <td class="px-5 py-3.5 text-sm whitespace-nowrap">${cfg.formatDateVN(sch.start_date)} → ${cfg.formatDateVN(sch.end_date)}</td>
+            <td class="px-5 py-3.5 text-xs font-bold text-[#2a4d14]">${cfg.escapeHtml(sch.slots_status || '—')}</td>
+            <td class="px-5 py-3.5">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                isOpen ? 'bg-[#f4f7f1] text-[#2a4d14]' : 'bg-slate-100 text-slate-600'
+              }">${cfg.escapeHtml(sch.status || 'OPEN')}</span>
+            </td>
+            <td class="px-5 py-3.5 text-xs text-slate-500 max-w-xs truncate">${cfg.escapeHtml(sch.note || '—')}</td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
+              <button type="button" data-edit-sch="${cfg.escapeHtml(sch.schedule_id)}" class="text-xs font-bold text-[#2a4d14] hover:underline">Sửa</button>
+              <button type="button" data-del-sch="${cfg.escapeHtml(sch.schedule_id)}" class="text-xs font-bold text-red-600 hover:underline">Xóa</button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    const mobileCards = state.schedules
+      .map((sch) => {
+        const tourTitle = tourMap.get(String(sch.tour_id)) || sch.tour_id;
+        const isOpen = String(sch.status).toUpperCase() === 'OPEN';
+        return `
+          <div class="p-4 border-b border-neutral-100 last:border-b-0 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-bold text-[#111111] text-sm leading-snug">${cfg.escapeHtml(tourTitle)}</div>
+              <span class="shrink-0 px-2 py-0.5 rounded text-[11px] font-medium ${
+                isOpen ? 'bg-[#f4f7f1] text-[#2a4d14]' : 'bg-neutral-100 text-neutral-500'
+              }">${cfg.escapeHtml(sch.status || 'OPEN')}</span>
+            </div>
+            <div class="text-xs text-neutral-700">
+              ${cfg.formatDateVN(sch.start_date)} → ${cfg.formatDateVN(sch.end_date)} · <strong class="text-[#2a4d14]">${cfg.escapeHtml(sch.slots_status || '—')}</strong>
+            </div>
+            ${sch.note ? `<p class="text-xs italic text-neutral-500">${cfg.escapeHtml(sch.note)}</p>` : ''}
+            <div class="pt-2 flex items-center gap-2">
+              <button type="button" data-edit-sch="${cfg.escapeHtml(sch.schedule_id)}" class="px-3 py-1.5 rounded-lg bg-[#f4f7f1] text-[#2a4d14] text-xs font-medium">Chỉnh sửa</button>
+              <button type="button" data-del-sch="${cfg.escapeHtml(sch.schedule_id)}" class="px-3 py-1.5 rounded-lg text-red-700 hover:bg-red-50 text-xs font-medium ml-auto">Xóa</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-neutral-50 border-b border-neutral-200 text-xs font-semibold uppercase text-neutral-500">
+              <th class="px-5 py-3">Cung đường</th>
+              <th class="px-5 py-3">Ngày đi — về</th>
+              <th class="px-5 py-3">Tình trạng chỗ</th>
+              <th class="px-5 py-3">Trạng thái</th>
+              <th class="px-5 py-3">Ghi chú</th>
+              <th class="px-5 py-3 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-neutral-100">${rows}</tbody>
+        </table>
+      </div>
+      <div class="md:hidden">${mobileCards}</div>
+    `;
+
+    container.querySelectorAll('[data-edit-sch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sch = state.schedules.find((s) => String(s.schedule_id) === btn.dataset.editSch);
+        if (sch) openScheduleModal(sch);
+      });
+    });
+
+    container.querySelectorAll('[data-del-sch]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!window.confirm('Xóa lịch khởi hành này?')) return;
+        try {
+          await api.deleteSchedule(btn.dataset.delSch);
+          cfg.showToast('Đã xóa lịch khởi hành.', 'success');
+          await loadAdminData();
+        } catch (err) {
+          cfg.showToast(err.message || 'Xóa lịch thất bại.', 'error');
+        }
+      });
+    });
+  }
+
+  function openScheduleModal(sch = null) {
+    const select = document.getElementById('sf-tour-id');
+    if (select) {
+      select.innerHTML = state.tours
+        .map((t) => `<option value="${cfg.escapeHtml(t.tour_id)}">${cfg.escapeHtml(t.title)}</option>`)
+        .join('');
+    }
+    document.getElementById('schedule-modal-heading').textContent = sch
+      ? 'Cập nhật lịch khởi hành'
+      : 'Tạo lịch khởi hành mới';
+    document.getElementById('sf-schedule-id').value = sch?.schedule_id || '';
+    if (sch?.tour_id && select) select.value = sch.tour_id;
+    document.getElementById('sf-start-date').value = cfg.formatDateForInput(sch?.start_date);
+    document.getElementById('sf-end-date').value = cfg.formatDateForInput(sch?.end_date);
+    document.getElementById('sf-slots-status').value = sch?.slots_status || 'Còn 8 chỗ';
+    document.getElementById('sf-status').value = sch?.status || 'OPEN';
+    document.getElementById('sf-note').value = sch?.note || '';
+
+    document.getElementById('schedule-modal')?.classList.remove('hidden');
+  }
+
+  function bindScheduleFormEvents() {
+    document.getElementById('btn-new-schedule')?.addEventListener('click', () => openScheduleModal(null));
+
+    document.querySelectorAll('[data-slot-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('sf-slots-status').value = btn.dataset.slotPreset;
+      });
+    });
+
+    document.getElementById('schedule-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('sf-save-btn');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu...';
+
+      const payload = {
+        schedule_id: document.getElementById('sf-schedule-id').value.trim(),
+        tour_id: document.getElementById('sf-tour-id').value,
+        start_date: document.getElementById('sf-start-date').value,
+        end_date: document.getElementById('sf-end-date').value,
+        slots_status: document.getElementById('sf-slots-status').value.trim(),
+        status: document.getElementById('sf-status').value,
+        note: document.getElementById('sf-note').value.trim(),
+      };
+
+      try {
+        await api.saveSchedule(payload);
+        document.getElementById('schedule-modal')?.classList.add('hidden');
+        cfg.showToast('Đã lưu lịch khởi hành!', 'success');
+        await loadAdminData();
+      } catch (err) {
+        cfg.showToast(err.message || 'Lưu lịch khởi hành thất bại.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Lưu lịch khởi hành';
+      }
+    });
+  }
+
+  /* =========================================================================
+     TAB 3: LEADS MANAGEMENT
+     ========================================================================= */
+  function renderLeadsTab() {
+    const container = document.getElementById('admin-leads-list');
+    if (!container) return;
+
+    // Bind filter buttons once
+    document.querySelectorAll('[data-lead-filter]').forEach((btn) => {
+      const active = btn.dataset.leadFilter === state.leadFilter;
+      btn.className = `px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+        active ? 'bg-[#2a4d14] text-white' : 'bg-white border border-neutral-200 text-neutral-600 hover:border-[#2a4d14]'
+      }`;
+      btn.onclick = () => {
+        state.leadFilter = btn.dataset.leadFilter;
+        renderLeadsTab();
+      };
+    });
+
+    const tourMap = new Map(state.tours.map((t) => [String(t.tour_id), t.title]));
+
+    const filtered = state.leads.filter((lead) => {
+      const leadStatus = String(lead.contact_status || lead.status || 'NEW').toUpperCase();
+      if (state.leadFilter === 'ALL') return true;
+      return leadStatus === state.leadFilter;
+    });
+
+    if (!filtered.length) {
+      container.innerHTML = `<div class="p-10 text-center text-sm text-slate-500">Không có khách hàng nào ở trạng thái này.</div>`;
+      return;
+    }
+
+    const rows = filtered
+      .map((lead) => {
+        const phone = cfg.normalizeVNPhone(lead.zalo_phone || lead.phone);
+        const zaloUrl = `https://zalo.me/${phone}`;
+        const status = String(lead.contact_status || lead.status || 'NEW').toUpperCase();
+        const leadId = lead.lead_id || lead.id || '';
+        const tourLabel =
+          tourMap.get(String(lead.tour_id)) ||
+          (lead.tour_id && lead.tour_id !== 'GENERAL' ? lead.tour_id : 'Tư vấn chung');
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3.5">
+              <div class="font-bold text-slate-900 text-sm">${cfg.escapeHtml(lead.customer_name || lead.name || '—')}</div>
+              <div class="text-xs text-slate-500 font-mono">${cfg.escapeHtml(phone)}</div>
+            </td>
+            <td class="px-5 py-3.5 text-sm text-slate-700">
+              <div class="font-semibold">${cfg.escapeHtml(tourLabel)}</div>
+              <div class="text-xs text-slate-500">Số người: ${cfg.escapeHtml(lead.pax_estimate || lead.pax_count || 1)}</div>
+            </td>
+            <td class="px-5 py-3.5 text-xs text-slate-600 max-w-xs">
+              ${cfg.escapeHtml(lead.note || '—')}
+              ${lead.created_at ? `<div class="text-[11px] text-slate-400 mt-0.5">${cfg.formatDateVN(lead.created_at)}</div>` : ''}
+            </td>
+            <td class="px-5 py-3.5">
+              <select
+                data-lead-status="${cfg.escapeHtml(leadId)}"
+                class="px-2.5 py-1.5 rounded-lg border text-xs font-bold ${
+                  status === 'NEW'
+                    ? 'border-orange-300 bg-orange-50 text-orange-700'
+                    : status === 'CONSULTING'
+                      ? 'border-blue-300 bg-blue-50 text-blue-700'
+                      : 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                }"
+              >
+                <option value="NEW" ${status === 'NEW' ? 'selected' : ''}>NEW</option>
+                <option value="CONSULTING" ${status === 'CONSULTING' ? 'selected' : ''}>CONSULTING</option>
+                <option value="CLOSED" ${status === 'CLOSED' ? 'selected' : ''}>CLOSED</option>
+              </select>
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
+              <a
+                href="${zaloUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-medium"
+              >
+                Mở Zalo khách
+              </a>
+              <button
+                type="button"
+                data-del-lead="${cfg.escapeHtml(leadId)}"
+                class="text-xs font-bold text-red-600 hover:underline"
+              >
+                Xóa
+              </button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    const mobileLeadCards = filtered
+      .map((lead) => {
+        const phone = cfg.normalizeVNPhone(lead.zalo_phone || lead.phone);
+        const zaloUrl = `https://zalo.me/${phone}`;
+        const status = String(lead.contact_status || lead.status || 'NEW').toUpperCase();
+        const leadId = lead.lead_id || lead.id || '';
+        const tourLabel =
+          tourMap.get(String(lead.tour_id)) ||
+          (lead.tour_id && lead.tour_id !== 'GENERAL' ? lead.tour_id : 'Tư vấn chung');
+
+        return `
+          <div class="p-4 border-b border-neutral-100 last:border-b-0 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-[#111111] text-sm truncate">${cfg.escapeHtml(lead.customer_name || lead.name || '—')}</div>
+                <div class="text-xs text-neutral-500 font-mono">${cfg.escapeHtml(phone)}</div>
+              </div>
+              <select
+                data-lead-status="${cfg.escapeHtml(leadId)}"
+                class="px-2 py-1 rounded-lg border border-neutral-300 bg-white text-xs font-semibold text-[#111111] shrink-0"
+              >
+                <option value="NEW" ${status === 'NEW' ? 'selected' : ''}>NEW</option>
+                <option value="CONSULTING" ${status === 'CONSULTING' ? 'selected' : ''}>CONSULTING</option>
+                <option value="CLOSED" ${status === 'CLOSED' ? 'selected' : ''}>CLOSED</option>
+              </select>
+            </div>
+            <div class="text-xs text-neutral-700">
+              <span class="font-semibold">${cfg.escapeHtml(tourLabel)}</span> · ${cfg.escapeHtml(lead.pax_estimate || lead.pax_count || 1)} người
+            </div>
+            ${lead.note ? `<p class="text-xs italic text-neutral-500 break-words">${cfg.escapeHtml(lead.note)}</p>` : ''}
+            <div class="pt-2 flex items-center justify-between gap-2">
+              <a
+                href="${zaloUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-medium"
+              >
+                Mở Zalo khách
+              </a>
+              <button
+                type="button"
+                data-del-lead="${cfg.escapeHtml(leadId)}"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-red-700 hover:bg-red-50"
+              >
+                Xóa
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-neutral-50 border-b border-neutral-200 text-xs font-semibold uppercase text-neutral-500">
+              <th class="px-5 py-3">Khách hàng</th>
+              <th class="px-5 py-3">Cung đường / Số khách</th>
+              <th class="px-5 py-3">Ghi chú</th>
+              <th class="px-5 py-3">Trạng thái</th>
+              <th class="px-5 py-3 text-right">Liên hệ</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-neutral-100">${rows}</tbody>
+        </table>
+      </div>
+      <div class="md:hidden">${mobileLeadCards}</div>
+    `;
+
+    container.querySelectorAll('select[data-lead-status]').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const leadId = sel.dataset.leadStatus;
+        const newStatus = sel.value;
+        const target = state.leads.find((l) => String(l.lead_id || l.id) === String(leadId));
+        if (!target) return;
+        try {
+          const phone = cfg.normalizeVNPhone(target.zalo_phone || target.phone);
+          await api.saveLead({
+            lead_id: target.lead_id,
+            tour_id: target.tour_id || 'GENERAL',
+            schedule_id: target.schedule_id || '',
+            customer_name: target.customer_name || '',
+            zalo_phone: phone ? `'${phone}` : '',
+            pax_estimate: Number(target.pax_estimate) || 1,
+            note: target.note || '',
+            contact_status: newStatus,
+            created_at: target.created_at || new Date().toISOString(),
+          });
+          target.contact_status = newStatus;
+          cfg.showToast(`Đã cập nhật trạng thái sang ${newStatus}`, 'success');
+          renderLeadsTab();
+        } catch (err) {
+          cfg.showToast(err.message || 'Cập nhật trạng thái thất bại.', 'error');
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-del-lead]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!window.confirm('Xóa thông tin khách tư vấn này?')) return;
+        try {
+          await api.deleteLead(btn.dataset.delLead);
+          cfg.showToast('Đã xóa lead.', 'success');
+          await loadAdminData();
+        } catch (err) {
+          cfg.showToast(err.message || 'Xóa lead thất bại.', 'error');
+        }
+      });
+    });
+  }
+
+  /* =========================================================================
+     TAB 4: PHOTO ALBUMS (CREATE DRIVE FOLDER + RANDOM UNIQUE 4-DIGIT PIN)
+     ========================================================================= */
+  function isAlbumActive(album) {
+    if (album.is_active === undefined || album.is_active === '') return true;
+    return album.is_active === true || String(album.is_active).toUpperCase() === 'TRUE' || album.is_active === 1;
+  }
+
+  function generateUniquePin() {
+    const existingPins = new Set(
+      state.albums.map((a) => String(a.pin_code || '').padStart(4, '0'))
+    );
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const candidate = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+      if (!existingPins.has(candidate)) return candidate;
+    }
+    return String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+  }
+
+  function renderAlbumsTab() {
+    const container = document.getElementById('admin-albums-list');
+    if (!container) return;
+
+    if (!state.albums.length) {
+      container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">Chưa có Album nào. Nhấn "+ Tạo Album mới" để tạo kho ảnh bảo mật bằng PIN.</div>`;
+      return;
+    }
+
+    container.innerHTML = state.albums
+      .map((alb) => {
+        const coverUrl = cfg.getDriveImageUrl(alb.cover_photo_id, 'w600', 'album');
+        const active = isAlbumActive(alb);
+        const pinStr = alb.pin_code !== undefined && alb.pin_code !== ''
+          ? String(alb.pin_code).padStart(4, '0')
+          : '••••';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm flex flex-col">
+            <div class="relative h-36 bg-slate-900">
+              <img
+                src="${coverUrl}"
+                alt="${cfg.escapeHtml(alb.album_name)}"
+                onerror="this.onerror=null;this.src=window.GoWithSu.FALLBACK_IMAGES.album;"
+                class="w-full h-full object-cover ${active ? '' : 'opacity-50 grayscale'}"
+              />
+              <div class="absolute top-2.5 right-2.5">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked="${active}"
+                  data-toggle-album="${cfg.escapeHtml(alb.album_id)}"
+                  class="toggle-switch shadow"
+                  title="Bật/Tắt hiển thị công khai"
+                ></button>
+              </div>
+              <div class="absolute bottom-2.5 left-3 flex items-center gap-1.5">
+                <span class="px-2.5 py-1 rounded bg-black/80 text-white font-mono text-xs font-bold tracking-widest">
+                  PIN: ${cfg.escapeHtml(pinStr)}
+                </span>
+                <button
+                  type="button"
+                  data-copy-pin="${cfg.escapeHtml(pinStr)}"
+                  class="px-2 py-1 rounded-lg bg-white/90 hover:bg-white text-slate-900 text-[11px] font-bold"
+                >
+                  Copy PIN
+                </button>
+              </div>
+            </div>
+
+            <div class="p-4 flex-1 flex flex-col gap-2">
+              <h3 class="font-extrabold text-slate-900 text-sm line-clamp-1">${cfg.escapeHtml(alb.album_name)}</h3>
+              <p class="text-xs text-slate-500">Ngày đi: ${cfg.formatDateVN(alb.trip_date)}</p>
+              ${
+                alb.drive_folder_id
+                  ? `<a href="https://drive.google.com/drive/folders/${encodeURIComponent(alb.drive_folder_id)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-mono text-[#2a4d14] hover:underline truncate">Drive: ${cfg.escapeHtml(alb.drive_folder_id)}</a>`
+                  : '<span class="text-[11px] text-amber-600 font-semibold">Chưa gắn thư mục Drive</span>'
+              }
+
+              <div class="pt-3 mt-auto border-t border-slate-100 flex items-center justify-between">
+                <button type="button" data-edit-album="${cfg.escapeHtml(alb.album_id)}" class="px-3 py-1.5 rounded-lg bg-[#f4f7f1] hover:bg-[#e7efe0] text-[#2a4d14] text-xs font-medium">
+                  Chỉnh sửa
+                </button>
+                <button type="button" data-del-album="${cfg.escapeHtml(alb.album_id)}" class="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 text-xs font-bold">
+                  Xóa
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    container.querySelectorAll('[data-copy-pin]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const pin = btn.dataset.copyPin;
+        await cfg.copyToClipboard(pin);
+        cfg.showToast(`Đã copy mã PIN: ${pin} để gửi cho khách!`, 'success');
+      });
+    });
+
+    container.querySelectorAll('[data-toggle-album]').forEach((toggle) => {
+      toggle.addEventListener('click', async () => {
+        const alb = state.albums.find((a) => String(a.album_id) === toggle.dataset.toggleAlbum);
+        if (!alb) return;
+        const nextState = !isAlbumActive(alb);
+        try {
+          await api.saveAlbum({
+            ...alb,
+            trip_date: cfg.formatDateForInput(alb.trip_date) || alb.trip_date,
+            is_active: nextState,
+          });
+          alb.is_active = nextState;
+          cfg.showToast(nextState ? 'Đã bật hiển thị Album.' : 'Đã ẩn Album khỏi trang khách.', 'success');
+          renderAlbumsTab();
+        } catch (err) {
+          cfg.showToast(err.message || 'Không thể đổi trạng thái Album.', 'error');
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-edit-album]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const alb = state.albums.find((a) => String(a.album_id) === btn.dataset.editAlbum);
+        if (alb) openAlbumModal(alb);
+      });
+    });
+
+    container.querySelectorAll('[data-del-album]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!window.confirm('Xóa Album này khỏi danh sách? (Ảnh trên Drive vẫn được giữ nguyên)')) return;
+        try {
+          await api.deleteAlbum(btn.dataset.delAlbum);
+          cfg.showToast('Đã xóa Album.', 'success');
+          await loadAdminData();
+        } catch (err) {
+          cfg.showToast(err.message || 'Xóa Album thất bại.', 'error');
+        }
+      });
+    });
+  }
+
+  function openAlbumModal(album = null) {
+    document.getElementById('album-modal-heading').textContent = album
+      ? 'Chỉnh sửa Album ảnh'
+      : 'Tạo Album ảnh mới';
+    document.getElementById('af-album-id').value = album?.album_id || '';
+    document.getElementById('af-name').value = album?.album_name || '';
+    document.getElementById('af-date').value = cfg.formatDateForInput(album?.trip_date) || new Date().toISOString().slice(0, 10);
+    document.getElementById('af-pin').value = album?.pin_code
+      ? String(album.pin_code).padStart(4, '0')
+      : generateUniquePin();
+    document.getElementById('af-folder-id').value = album?.drive_folder_id || '';
+    document.getElementById('af-cover-id').value = album?.cover_photo_id || '';
+    document.getElementById('af-cover-preview').src = cfg.getDriveImageUrl(album?.cover_photo_id, 'w600', 'album');
+
+    const toggle = document.getElementById('af-active-toggle');
+    if (toggle) {
+      toggle.setAttribute('aria-checked', String(album ? isAlbumActive(album) : true));
+    }
+
+    document.getElementById('album-modal')?.classList.remove('hidden');
+  }
+
+  function bindAlbumFormEvents() {
+    document.getElementById('btn-new-album')?.addEventListener('click', () => openAlbumModal(null));
+
+    document.getElementById('btn-random-pin')?.addEventListener('click', () => {
+      const pin = generateUniquePin();
+      document.getElementById('af-pin').value = pin;
+      cfg.showToast(`Đã tạo PIN ngẫu nhiên không trùng: ${pin}`, 'info', 2500);
+    });
+
+    document.getElementById('af-active-toggle')?.addEventListener('click', (e) => {
+      const current = e.currentTarget.getAttribute('aria-checked') === 'true';
+      e.currentTarget.setAttribute('aria-checked', String(!current));
+    });
+
+    document.getElementById('af-cover-id')?.addEventListener('input', (e) => {
+      document.getElementById('af-cover-preview').src = cfg.getDriveImageUrl(e.target.value, 'w600', 'album');
+    });
+
+    // Quick Create Folder on Google Drive
+    document.getElementById('btn-create-drive-folder')?.addEventListener('click', async (e) => {
+      const albumName = document.getElementById('af-name').value.trim();
+      if (!albumName) {
+        cfg.showToast('Vui lòng nhập Tên Album trước khi tạo thư mục trên Drive.', 'error');
+        document.getElementById('af-name').focus();
+        return;
+      }
+
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Đang tạo thư mục...';
+      try {
+        const res = await api.createAlbumFolder(albumName);
+        const folderId = res?.drive_folder_id || res?.folder_id || res?.folderId || res?.id || (typeof res === 'string' ? res : '');
+        if (!folderId) throw new Error('Không nhận được ID thư mục Drive.');
+        document.getElementById('af-folder-id').value = folderId;
+        cfg.showToast('Đã tạo thư mục Drive mới và tự động điền Folder ID!', 'success');
+      } catch (err) {
+        cfg.showToast(err.message || 'Không thể tạo thư mục trên Drive.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Tạo nhanh thư mục trên Drive';
+      }
+    });
+
+    // Cover photo upload with Canvas compression
+    document.getElementById('af-cover-file')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      cfg.showToast('Đang nén và upload ảnh bìa Album...', 'info', 3000);
+      try {
+        const { fileId, previewUrl } = await compressAndUploadToDrive(file, 'ALBUM');
+        document.getElementById('af-cover-id').value = fileId;
+        document.getElementById('af-cover-preview').src = previewUrl;
+        cfg.showToast('Đã upload ảnh bìa Album thành công!', 'success');
+      } catch (err) {
+        cfg.showToast(err.message || 'Upload ảnh bìa thất bại.', 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // Submit Album Form
+    document.getElementById('album-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pin = document.getElementById('af-pin').value.trim();
+      if (!/^\d{4}$/.test(pin)) {
+        cfg.showToast('Mã PIN bắt buộc phải gồm đúng 4 chữ số (0000–9999).', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('af-save-btn');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu...';
+
+      const albumId = document.getElementById('af-album-id').value.trim();
+      const existingAlb = state.albums.find((a) => String(a.album_id) === albumId);
+      const payload = {
+        album_id: albumId,
+        album_name: document.getElementById('af-name').value.trim(),
+        trip_date: document.getElementById('af-date').value,
+        pin_code: pin,
+        drive_folder_id: cfg.extractDriveFileId(document.getElementById('af-folder-id').value),
+        cover_photo_id: cfg.extractDriveFileId(document.getElementById('af-cover-id').value),
+        is_active: document.getElementById('af-active-toggle').getAttribute('aria-checked') === 'true',
+        created_at: existingAlb?.created_at || new Date().toISOString(),
+      };
+
+      try {
+        await api.saveAlbum(payload);
+        document.getElementById('album-modal')?.classList.add('hidden');
+        cfg.showToast('Đã lưu Album thành công!', 'success');
+        await loadAdminData();
+      } catch (err) {
+        cfg.showToast(err.message || 'Lưu Album thất bại.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Lưu Album';
+      }
+    });
+  }
+
+  /* =========================================================================
+     TAB 5: WEBSITE CONFIG
+     ========================================================================= */
+  function populateConfigTab() {
+    const c = state.config || {};
+    document.getElementById('cfg-site-title').value = c.site_title || '';
+    document.getElementById('cfg-zalo-phone').value = cfg.normalizeVNPhone(c.zalo_phone);
+    document.getElementById('cfg-zalo-oa').value = c.zalo_oa_link || '';
+    document.getElementById('cfg-footer-about').value = c.footer_about || '';
+    document.getElementById('cfg-hero-id').value = c.hero_banner_id || '';
+    document.getElementById('cfg-hero-preview').src = cfg.getDriveImageUrl(c.hero_banner_id, 'w600', 'hero');
+  }
+
+  function bindConfigFormEvents() {
+    document.getElementById('cfg-hero-id')?.addEventListener('input', (e) => {
+      document.getElementById('cfg-hero-preview').src = cfg.getDriveImageUrl(e.target.value, 'w600', 'hero');
+    });
+
+    document.getElementById('cfg-hero-file')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const statusEl = document.getElementById('cfg-hero-upload-status');
+      if (statusEl) statusEl.textContent = 'Đang nén & upload...';
+      try {
+        const { fileId, previewUrl } = await compressAndUploadToDrive(file, 'SYSTEM');
+        document.getElementById('cfg-hero-id').value = fileId;
+        document.getElementById('cfg-hero-preview').src = previewUrl;
+        if (statusEl) statusEl.textContent = 'Upload thành công!';
+        cfg.showToast('Đã upload Hero Banner lên Drive!', 'success');
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Lỗi upload';
+        cfg.showToast(err.message || 'Upload Hero Banner thất bại.', 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    document.getElementById('admin-config-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newPass = document.getElementById('cfg-new-pass').value;
+      const confirmPass = document.getElementById('cfg-confirm-pass').value;
+
+      if (newPass && newPass !== confirmPass) {
+        cfg.showToast('Mật khẩu xác nhận không khớp!', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('cfg-save-btn');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu cấu hình...';
+
+      const zaloPhoneNorm = cfg.normalizeVNPhone(document.getElementById('cfg-zalo-phone').value);
+      const payload = {
+        site_title: document.getElementById('cfg-site-title').value.trim(),
+        zalo_phone: zaloPhoneNorm ? `'${zaloPhoneNorm}` : '',
+        zalo_oa_link: document.getElementById('cfg-zalo-oa').value.trim(),
+        footer_about: document.getElementById('cfg-footer-about').value.trim(),
+        hero_banner_id: cfg.extractDriveFileId(document.getElementById('cfg-hero-id').value),
+      };
+
+      if (newPass) {
+        payload.new_admin_password = newPass;
+      }
+
+      try {
+        await api.updateConfig(payload);
+        document.getElementById('cfg-new-pass').value = '';
+        document.getElementById('cfg-confirm-pass').value = '';
+        cfg.showToast('Đã lưu cấu hình Website thành công!', 'success');
+        await loadAdminData();
+      } catch (err) {
+        cfg.showToast(err.message || 'Lưu cấu hình thất bại.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Lưu cấu hình Website';
+      }
+    });
+  }
+})();

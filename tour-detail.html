@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chi tiết cung đường — GO WITH SU</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <meta name="description" content="Thông số độ cao, cự ly, lịch trình chi tiết, checklist đồ dùng và lịch khởi hành cung đường trekking." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            moss: { DEFAULT: '#2a4d14', dark: '#1f3b0e', tint: '#f4f7f1' },
+            ink: { DEFAULT: '#111111', muted: '#52525b' },
+          },
+          fontFamily: {
+            sans: ['"Lora"', 'Georgia', 'serif'],
+            serif: ['"Lora"', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-[#faf9f6] text-[#111111] min-h-screen flex flex-col has-mobile-cta">
+
+  <!-- Minimalist Navbar -->
+  <header class="sticky top-0 z-40 glass-nav">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <a href="index.html" class="flex items-center gap-3">
+          <img src="assets/logo.png" alt="GO WITH SU" class="h-9 md:h-10 w-auto object-contain" />
+          <span data-site-title class="text-sm sm:text-base font-bold tracking-[0.12em] uppercase text-[#2a4d14]">GO WITH SU</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-8 text-sm text-neutral-700">
+          <a href="index.html#tours" class="hover:text-[#2a4d14] transition-colors">Cung đường</a>
+          <a href="index.html#schedules" class="hover:text-[#2a4d14] transition-colors">Lịch khởi hành</a>
+          <a href="gallery.html" class="hover:text-[#2a4d14] transition-colors">Kho ảnh chuyến đi</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="nav-zalo-btn"
+            class="px-4 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs sm:text-sm font-medium transition-colors"
+          >
+            Tư vấn Zalo
+          </button>
+
+          <button
+            type="button"
+            id="mobile-menu-btn"
+            aria-label="Mở menu"
+            aria-expanded="false"
+            class="md:hidden p-2 rounded-lg text-neutral-800 hover:bg-neutral-100"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="mobile-menu" class="hidden md:hidden pb-4 pt-2 border-t border-neutral-200 space-y-1 text-sm">
+        <a href="index.html#tours" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Cung đường</a>
+        <a href="index.html#schedules" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Lịch khởi hành</a>
+        <a href="gallery.html" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Kho ảnh chuyến đi</a>
+      </div>
+    </div>
+
+    <!-- Mobile Quick Category Icon Navigation (keeps bottom clear for sticky Zalo CTA) -->
+    <nav aria-label="Điều hướng di động" class="md:hidden border-t border-neutral-200/80 bg-white">
+      <div class="grid grid-cols-4 h-12 max-w-lg mx-auto">
+        <a href="index.html" class="mobile-nav-item flex flex-col items-center justify-center gap-0.5 text-[10px]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6h-5v6H4a1 1 0 01-1-1v-9.5z"/>
+          </svg>
+          <span>Trang chủ</span>
+        </a>
+        <a href="index.html?category=Trekking#tours" class="mobile-nav-item flex flex-col items-center justify-center gap-0.5 text-[10px]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 19l6-12 4.5 8 2.5-4.5L21 19H3z"/>
+            <path d="M9 7l1.8 3.2"/>
+          </svg>
+          <span>Trekking</span>
+        </a>
+        <a href="index.html?category=Hiking#tours" class="mobile-nav-item flex flex-col items-center justify-center gap-0.5 text-[10px]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l-5 7h3l-4 7h12l-4-7h3l-5-7z"/>
+            <path d="M12 17v4"/>
+          </svg>
+          <span>Hiking</span>
+        </a>
+        <a href="index.html?category=Ph%C6%B0%E1%BB%A3t#tours" class="mobile-nav-item flex flex-col items-center justify-center gap-0.5 text-[10px]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="5.5" cy="17" r="3"/>
+            <circle cx="18.5" cy="17" r="3"/>
+            <path d="M8.5 17h4l3-7h-4.5L8 14"/>
+            <path d="M14 7h3l1.5 10"/>
+          </svg>
+          <span>Phượt</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1">
+    <!-- Minimal Breadcrumb -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2 flex items-center justify-between gap-4 text-xs text-neutral-500">
+      <nav class="flex items-center gap-2 truncate">
+        <a href="index.html" class="hover:text-[#111111]">Trang chủ</a>
+        <span>/</span>
+        <a href="index.html#tours" class="hover:text-[#111111]">Cung đường</a>
+        <span>/</span>
+        <span id="breadcrumb-title" class="text-[#111111] font-semibold truncate">Đang tải...</span>
+      </nav>
+      <a href="index.html" class="shrink-0 text-neutral-600 hover:text-[#2a4d14]">← Quay lại</a>
+    </div>
+
+    <!-- Loading Skeleton -->
+    <div id="detail-loading" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div class="h-72 sm:h-[400px] rounded-xl skeleton"></div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="h-20 rounded-lg skeleton"></div>
+        <div class="h-20 rounded-lg skeleton"></div>
+        <div class="h-20 rounded-lg skeleton"></div>
+        <div class="h-20 rounded-lg skeleton"></div>
+      </div>
+    </div>
+
+    <!-- Not Found -->
+    <div id="detail-not-found" class="hidden max-w-xl mx-auto px-4 py-20 text-center space-y-3">
+      <h1 class="text-xl font-bold text-[#111111]">Không tìm thấy cung đường này</h1>
+      <p class="text-neutral-500 text-sm">Đường dẫn có thể đã thay đổi hoặc cung đường tạm ngừng mở.</p>
+      <a href="index.html" class="inline-block px-5 py-2.5 rounded-lg bg-[#2a4d14] text-white font-medium text-sm">
+        Về trang chủ
+      </a>
+    </div>
+
+    <!-- Main Detail Content -->
+    <div id="detail-content" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-8">
+
+      <!-- Clean Title & Gallery -->
+      <section class="space-y-4">
+        <div class="space-y-1.5">
+          <span id="tour-category-badge" class="inline-block text-xs uppercase tracking-[0.2em] text-[#2a4d14]">
+            Trekking
+          </span>
+          <h1 id="tour-title" class="text-2xl sm:text-4xl font-bold text-[#111111] tracking-tight leading-snug"></h1>
+        </div>
+
+        <div class="relative rounded-xl overflow-hidden bg-neutral-100 aspect-[16/9] sm:aspect-[21/10] cursor-pointer group border border-neutral-200" id="hero-photo-trigger">
+          <img
+            id="tour-main-photo"
+            src=""
+            alt=""
+            class="w-full h-full object-cover group-hover:scale-[1.015] transition-transform duration-500"
+          />
+          <button
+            type="button"
+            id="open-gallery-btn"
+            class="absolute bottom-3.5 right-3.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-[#111111] text-xs font-medium border border-neutral-200 transition-colors"
+          >
+            <span id="gallery-count-label">Xem ảnh lớn</span>
+          </button>
+        </div>
+
+        <div id="tour-thumbnails" class="hidden grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-2"></div>
+      </section>
+
+      <!-- Minimalist 4-Column Hairline Specs Bar -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 bg-white rounded-xl border border-neutral-200 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200">
+        <div class="p-4 sm:p-5">
+          <span class="block text-xs text-neutral-500">Độ cao đỉnh</span>
+          <span id="spec-elevation" class="block text-lg font-bold text-[#111111] mt-1">—</span>
+        </div>
+        <div class="p-4 sm:p-5">
+          <span class="block text-xs text-neutral-500">Tổng quãng đường</span>
+          <span id="spec-distance" class="block text-lg font-bold text-[#111111] mt-1">—</span>
+        </div>
+        <div class="p-4 sm:p-5">
+          <span class="block text-xs text-neutral-500">Thời gian</span>
+          <span id="spec-duration" class="block text-lg font-bold text-[#111111] mt-1">—</span>
+        </div>
+        <div class="p-4 sm:p-5">
+          <span class="block text-xs text-neutral-500">Cấp độ thể lực</span>
+          <div id="spec-difficulty" class="mt-1.5"></div>
+        </div>
+      </section>
+
+      <!-- 2-Column Content + Clean Conversion Sidebar -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Left Column -->
+        <div class="lg:col-span-8 space-y-6">
+
+          <!-- Highlights -->
+          <section id="highlights-section" class="bg-white rounded-xl p-6 border border-neutral-200">
+            <h2 class="text-lg font-bold text-[#111111] mb-4">Điểm nhấn hành trình</h2>
+            <ul id="highlights-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></ul>
+          </section>
+
+          <!-- Day-by-Day Accordion -->
+          <section id="itinerary-section" class="bg-white rounded-xl p-6 border border-neutral-200">
+            <div class="flex items-center justify-between gap-3 mb-4">
+              <h2 class="text-lg font-bold text-[#111111]">Lịch trình chi tiết</h2>
+              <button type="button" id="toggle-all-days-btn" class="text-xs font-medium text-[#2a4d14] underline underline-offset-4">
+                Mở tất cả
+              </button>
+            </div>
+            <div id="itinerary-accordion" class="space-y-2.5"></div>
+          </section>
+
+          <!-- Included & Personal Checklist -->
+          <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl p-6 border border-neutral-200">
+              <h2 class="text-base font-bold text-[#111111] mb-4">Dịch vụ bao gồm</h2>
+              <ul id="included-list" class="space-y-2.5 text-sm text-neutral-700"></ul>
+            </div>
+
+            <div class="bg-white rounded-xl p-6 border border-neutral-200">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <h2 class="text-base font-bold text-[#111111]">Checklist đồ dùng</h2>
+                <span id="checklist-progress" class="text-xs italic text-neutral-500"></span>
+              </div>
+              <p class="text-xs italic text-neutral-500 mb-4">Tích chọn để tự kiểm tra hành trang.</p>
+              <ul id="checklist-list" class="space-y-2.5 text-sm text-neutral-700"></ul>
+            </div>
+          </section>
+
+          <!-- Tour-Specific Schedules -->
+          <section class="bg-white rounded-xl p-6 border border-neutral-200">
+            <h2 class="text-lg font-bold text-[#111111] mb-4">Lịch khởi hành sắp tới</h2>
+            <div id="tour-schedules-list" class="space-y-3"></div>
+          </section>
+        </div>
+
+        <!-- Right Sticky Conversion Sidebar -->
+        <aside id="consultation-sidebar" class="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
+          <!-- Primary Zalo CTA Card -->
+          <div class="bg-white rounded-xl p-6 border border-neutral-200 space-y-4">
+            <div class="space-y-1">
+              <h2 class="text-base font-bold text-[#111111]">Tư vấn cung đường này</h2>
+              <p class="text-xs text-neutral-600 leading-relaxed">
+                Tự động sao chép tin nhắn mẫu và mở khung chat Zalo trực tiếp cùng đội ngũ GO WITH SU.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              id="sidebar-zalo-btn"
+              class="w-full py-3 px-4 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white font-semibold text-sm transition-colors"
+            >
+              Chat Zalo nhận lịch trình &amp; báo giá
+            </button>
+
+            <div class="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500">
+              <span>Zalo hỗ trợ</span>
+              <span class="font-semibold text-[#111111]" data-zalo-phone>—</span>
+            </div>
+          </div>
+
+          <!-- Compact Lead Form -->
+          <div class="bg-white rounded-xl p-6 border border-neutral-200">
+            <h3 class="text-sm font-bold text-[#111111]">Hoặc để lại SĐT nhận tư vấn</h3>
+            <p class="text-xs italic text-neutral-500 mt-0.5 mb-4">Đội ngũ sẽ nhắn Zalo hỗ trợ bạn sớm nhất.</p>
+
+            <form id="detail-lead-form" class="space-y-3">
+              <div>
+                <label for="dl-name" class="block text-xs font-semibold text-neutral-700 mb-1">Họ và tên *</label>
+                <input id="dl-name" name="customer_name" type="text" required placeholder="Nhập tên của bạn" class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]" />
+              </div>
+
+              <div>
+                <label for="dl-phone" class="block text-xs font-semibold text-neutral-700 mb-1">Số điện thoại Zalo *</label>
+                <input id="dl-phone" name="zalo_phone" type="tel" required placeholder="09xx xxx xxx" class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]" />
+              </div>
+
+              <div>
+                <label for="dl-pax" class="block text-xs font-semibold text-neutral-700 mb-1">Số người dự kiến</label>
+                <input id="dl-pax" name="pax_count" type="number" min="1" max="100" value="2" class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]" />
+              </div>
+
+              <div>
+                <label for="dl-note" class="block text-xs font-semibold text-neutral-700 mb-1">Ghi chú thêm</label>
+                <textarea id="dl-note" name="note" rows="2" placeholder="Ngày dự định đi..." class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]"></textarea>
+              </div>
+
+              <button
+                type="submit"
+                id="detail-lead-submit"
+                class="w-full py-2.5 rounded-lg bg-[#111111] hover:bg-[#2a4d14] text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <span>Gửi yêu cầu tư vấn</span>
+              </button>
+            </form>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Fixed Bottom Sticky Bar -->
+  <div class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-neutral-200 px-4 py-2.5">
+    <div class="max-w-lg mx-auto flex items-center gap-2">
+      <button
+        type="button"
+        id="mobile-scroll-form-btn"
+        class="px-3.5 py-2.5 rounded-lg border border-neutral-300 text-[#111111] text-xs font-medium shrink-0"
+      >
+        Để lại SĐT
+      </button>
+      <button
+        type="button"
+        id="mobile-zalo-btn"
+        class="flex-1 py-2.5 px-4 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white font-semibold text-xs sm:text-sm text-center"
+      >
+        Chat Zalo nhận lịch trình &amp; báo giá
+      </button>
+    </div>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="tour-lightbox" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col">
+    <div class="flex items-center justify-between px-4 sm:px-6 py-4 text-white">
+      <span id="lightbox-counter" class="text-xs text-neutral-300">1 / 1</span>
+      <button type="button" id="lightbox-close" aria-label="Đóng" class="p-2 rounded-lg bg-white/10 hover:bg-white/20">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="flex-1 relative flex items-center justify-center px-4 sm:px-14 pb-8 min-h-0">
+      <button type="button" id="lightbox-prev" aria-label="Ảnh trước" class="absolute left-3 sm:left-5 p-2.5 rounded-full bg-white/10 hover:bg-white/25 text-white z-10">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <img id="lightbox-img" src="" alt="Ảnh phóng to" class="max-h-full max-w-full object-contain rounded select-none" />
+      <button type="button" id="lightbox-next" aria-label="Ảnh tiếp" class="absolute right-3 sm:right-5 p-2.5 rounded-full bg-white/10 hover:bg-white/25 text-white z-10">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Minimalist Footer -->
+  <footer class="bg-white border-t border-neutral-200 mt-14">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500">
+      <div class="flex items-center gap-2">
+        <img src="assets/logo.png" alt="GO WITH SU" class="h-6 w-auto object-contain" />
+        <span>&copy; <span id="footer-year"></span> <span data-site-title class="font-bold text-[#2a4d14]">GO WITH SU</span>.</span>
+      </div>
+      <div class="flex items-center gap-5">
+        <a href="index.html" class="hover:text-[#111111]">Trang chủ</a>
+        <a href="gallery.html" class="hover:text-[#111111]">Kho ảnh</a>
+        <a href="admin.html" class="text-neutral-400 hover:text-[#111111]">Quản trị</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/tour-detail.js"></script>
+</body>
+</html>

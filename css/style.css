@@ -1,0 +1,338 @@
+/* ==========================================================================
+   GO WITH SU — Editorial Minimalist Theme
+   Palette: Logo Moss Green (#2A4D14), Ink Black (#111111), Book White (#FFFFFF / #FAF9F6)
+   Typography: Lora (Classic Vietnamese-ready Book Serif)
+   ========================================================================== */
+
+:root {
+  --moss: #2a4d14;
+  --moss-dark: #1f3b0e;
+  --moss-tint: #f4f7f1;
+  --ink: #111111;
+  --ink-muted: #52525b;
+  --paper: #faf9f6;
+  --surface: #ffffff;
+  --hairline: #e4e4e7;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-family: 'Lora', Georgia, Cambria, 'Times New Roman', serif;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  line-height: 1.65;
+}
+
+/* Frosted White Header */
+.glass-nav {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.glass-pill {
+  background: rgba(17, 17, 17, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* Minimal Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a1a1aa;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ==========================================================================
+   5 Live Photo Color Filters (Matched 1:1 with Canvas ctx.filter in config.js)
+   ========================================================================== */
+.photo-filter-target {
+  transition: filter 0.25s ease, transform 0.35s ease;
+}
+
+.filter-original {
+  filter: none;
+}
+
+.filter-warm {
+  filter: sepia(0.22) contrast(1.06) saturate(1.18) brightness(1.03);
+}
+
+.filter-vintage {
+  filter: sepia(0.38) contrast(0.92) brightness(1.04) saturate(0.82);
+}
+
+.filter-vibrant {
+  filter: contrast(1.12) saturate(1.42) brightness(1.03);
+}
+
+.filter-bw {
+  filter: grayscale(1) contrast(1.18) brightness(1.02);
+}
+
+/* ==========================================================================
+   Masonry Photo Grid (Gallery)
+   ========================================================================== */
+.masonry-grid {
+  column-count: 2;
+  column-gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .masonry-grid {
+    column-count: 3;
+    column-gap: 1rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .masonry-grid {
+    column-count: 4;
+    column-gap: 1rem;
+  }
+}
+
+.masonry-item {
+  break-inside: avoid;
+  margin-bottom: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .masonry-item {
+    margin-bottom: 1rem;
+  }
+}
+
+/* ==========================================================================
+   4-Digit PIN Modal Inputs & Shake Animation
+   ========================================================================== */
+.pin-input {
+  width: 3.25rem;
+  height: 3.75rem;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 700;
+  border-radius: 0.5rem;
+  border: 1.5px solid #d4d4d8;
+  background-color: #ffffff;
+  color: var(--ink);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.pin-input:focus {
+  outline: none;
+  border-color: var(--moss);
+  box-shadow: 0 0 0 3px rgba(42, 77, 20, 0.14);
+}
+
+.pin-input.has-value {
+  border-color: var(--moss);
+  background-color: var(--moss-tint);
+}
+
+.pin-input.pin-error {
+  border-color: #991b1b;
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+@keyframes pinShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+.animate-shake {
+  animation: pinShake 0.4s ease both;
+}
+
+/* ==========================================================================
+   Skeleton Loader
+   ========================================================================== */
+.skeleton {
+  background: linear-gradient(90deg, #ecebe6 25%, #f5f4f0 50%, #ecebe6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ==========================================================================
+   Toast Notifications
+   ========================================================================== */
+#toast-container {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: calc(100vw - 2rem);
+  width: 23rem;
+  pointer-events: none;
+}
+
+.toast-item {
+  pointer-events: auto;
+  animation: toastSlideIn 0.24s ease forwards;
+}
+
+.toast-item.toast-exit {
+  animation: toastSlideOut 0.2s ease forwards;
+}
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastSlideOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+
+/* ==========================================================================
+   Editorial Cards, Accordions, Modals & Toggles
+   ========================================================================== */
+.tour-card {
+  transition: border-color 0.22s ease, transform 0.22s ease;
+}
+
+.tour-card:hover {
+  border-color: var(--moss);
+  transform: translateY(-2px);
+}
+
+.tour-card-img {
+  transition: transform 0.5s ease;
+}
+
+.tour-card:hover .tour-card-img {
+  transform: scale(1.03);
+}
+
+.accordion-chevron {
+  transition: transform 0.2s ease;
+}
+
+.accordion-item[data-open="true"] .accordion-chevron {
+  transform: rotate(180deg);
+}
+
+.checklist-item input:checked + span {
+  text-decoration: line-through;
+  color: #a1a1aa;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.modal-animate {
+  animation: modalFadeIn 0.18s ease forwards;
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 2.5rem;
+  height: 1.375rem;
+  border-radius: 9999px;
+  background-color: #d4d4d8;
+  transition: background-color 0.2s ease;
+  cursor: pointer;
+}
+
+.toggle-switch[aria-checked="true"] {
+  background-color: var(--moss);
+}
+
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  left: 0.1875rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease;
+}
+
+.toggle-switch[aria-checked="true"]::after {
+  transform: translateX(1.125rem);
+}
+
+@media (max-width: 1023px) {
+  body.has-mobile-cta {
+    padding-bottom: 5rem;
+  }
+}
+
+@media (max-width: 767px) {
+  body.has-mobile-nav {
+    padding-bottom: 4.5rem;
+  }
+}
+
+.mobile-nav-item {
+  position: relative;
+  color: #52525b;
+  transition: color 0.18s ease;
+}
+
+.mobile-nav-item[data-active="true"] {
+  color: var(--moss);
+  font-weight: 600;
+}
+
+.mobile-nav-item[data-active="true"]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 2px;
+  background-color: var(--moss);
+  border-radius: 0 0 2px 2px;
+}

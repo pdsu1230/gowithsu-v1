@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản trị hệ thống — GO WITH SU</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <meta name="robots" content="noindex, nofollow" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            moss: { DEFAULT: '#2a4d14', dark: '#1f3b0e', tint: '#f4f7f1' },
+            ink: { DEFAULT: '#111111', muted: '#52525b' },
+          },
+          fontFamily: {
+            sans: ['"Lora"', 'Georgia', 'serif'],
+            serif: ['"Lora"', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-[#faf9f6] text-[#111111] min-h-screen flex flex-col">
+
+  <!-- ======================================================================
+       LOGIN SCREEN (MINIMALIST)
+       ====================================================================== -->
+  <section id="admin-login-screen" class="flex-1 flex items-center justify-center p-4 bg-[#faf9f6]">
+    <div class="w-full max-w-sm bg-white rounded-xl border border-neutral-200 p-7 sm:p-8 space-y-6">
+      <div class="text-center space-y-2.5">
+        <a href="index.html" class="inline-block hover:opacity-85 transition-opacity" title="Về trang chủ">
+          <img
+            src="assets/logo.png"
+            alt="GO WITH SU Logo"
+            class="h-14 w-auto mx-auto object-contain"
+          />
+        </a>
+        <h1 class="text-xl font-bold text-[#2a4d14] tracking-[0.08em] uppercase">GO WITH SU — Quản Trị</h1>
+        <p class="text-xs italic text-neutral-500">Đăng nhập để quản lý Tours, Lịch đi, Leads, Kho ảnh &amp; Cấu hình.</p>
+      </div>
+
+      <form id="admin-login-form" class="space-y-4">
+        <div>
+          <label for="admin-password" class="block text-xs font-semibold text-neutral-700 mb-1.5">Mật khẩu quản trị</label>
+          <input
+            id="admin-password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Nhập mật khẩu Admin..."
+            class="w-full px-4 py-2.5 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]"
+          />
+        </div>
+
+        <p id="login-error-msg" class="hidden text-xs font-semibold text-red-700"></p>
+
+        <button
+          type="submit"
+          id="admin-login-btn"
+          class="w-full py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+        >
+          <span>Đăng nhập quản trị</span>
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-neutral-100 text-center">
+        <a href="index.html" class="text-xs text-neutral-500 hover:text-[#2a4d14]">← Quay lại trang chủ</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       ADMIN DASHBOARD (5 TABS)
+       ====================================================================== -->
+  <div id="admin-dashboard" class="hidden flex-1 flex flex-col">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 glass-nav">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="index.html" class="flex items-center gap-3 min-w-0 hover:opacity-85 transition-opacity" title="Về trang chủ (vẫn giữ phiên đăng nhập Admin)">
+          <img src="assets/logo.png" alt="GO WITH SU Logo" class="h-9 w-auto object-contain shrink-0" />
+          <div class="min-w-0 border-l border-neutral-200 pl-3">
+            <span class="block text-sm sm:text-base font-bold tracking-[0.1em] uppercase text-[#2a4d14] truncate" data-site-title>GO WITH SU</span>
+            <span class="block text-[11px] italic text-neutral-500">Quản trị nội dung</span>
+          </div>
+        </a>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            id="admin-refresh-btn"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#f4f7f1] hover:bg-[#e7efe0] text-[#2a4d14] text-xs font-medium transition-colors"
+            title="Tải lại dữ liệu mới nhất"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span class="hidden sm:inline">Làm mới</span>
+          </button>
+          <button
+            type="button"
+            id="admin-logout-btn"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-700 text-xs font-bold transition-colors"
+          >
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+
+      <!-- 5 Navigation Tabs (Desktop Only; Mobile uses Bottom Navigation Bar) -->
+      <div class="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t border-neutral-200/80">
+        <nav id="admin-tabs-nav" class="flex flex-wrap items-center gap-1 py-2 text-xs sm:text-sm font-medium">
+          <button type="button" data-tab="tours" class="admin-tab-btn px-4 py-2 rounded-lg whitespace-nowrap transition-colors">
+            1. Quản lý Tours (<span id="tab-count-tours">0</span>)
+          </button>
+          <button type="button" data-tab="schedules" class="admin-tab-btn px-4 py-2 rounded-lg whitespace-nowrap transition-colors">
+            2. Lịch khởi hành (<span id="tab-count-schedules">0</span>)
+          </button>
+          <button type="button" data-tab="leads" class="admin-tab-btn px-4 py-2 rounded-lg whitespace-nowrap transition-colors">
+            3. Khách tư vấn (<span id="tab-count-leads">0</span>)
+          </button>
+          <button type="button" data-tab="albums" class="admin-tab-btn px-4 py-2 rounded-lg whitespace-nowrap transition-colors">
+            4. Kho ảnh (<span id="tab-count-albums">0</span>)
+          </button>
+          <button type="button" data-tab="config" class="admin-tab-btn px-4 py-2 rounded-lg whitespace-nowrap transition-colors">
+            5. Cấu hình Web
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Admin Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 md:py-8">
+
+      <!-- Global Admin Loading Banner -->
+      <div id="admin-loading" class="hidden py-16 text-center space-y-3">
+        <svg class="w-8 h-8 mx-auto text-[#2a4d14] animate-spin" viewBox="0 0 24 24" fill="none">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+        </svg>
+        <p class="text-sm font-semibold text-slate-600">Đang đồng bộ dữ liệu từ Google Sheets...</p>
+      </div>
+
+      <!-- TAB 1: TOURS -->
+      <section id="panel-tours" class="admin-panel space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-[#1f3b0e]">Quản lý Tours</h2>
+            <p class="text-xs text-slate-500">Thêm/Sửa/Xóa cung đường, soạn lịch trình JSON và nén ảnh tự động (max 1600px) trước khi upload lên Drive.</p>
+          </div>
+          <button
+            type="button"
+            id="btn-new-tour"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-medium transition-colors"
+          >
+            + Thêm Tour mới
+          </button>
+        </div>
+
+        <div id="admin-tours-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by admin.js -->
+        </div>
+      </section>
+
+      <!-- TAB 2: SCHEDULES -->
+      <section id="panel-schedules" class="admin-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-[#1f3b0e]">Quản lý Lịch khởi hành (Schedules)</h2>
+            <p class="text-xs text-slate-500">Tạo đợt khởi hành gắn với Tour và cập nhật nhanh tình trạng chỗ (Còn X chỗ, Đã đủ khách).</p>
+          </div>
+          <button
+            type="button"
+            id="btn-new-schedule"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-medium transition-colors"
+          >
+            + Tạo lịch khởi hành
+          </button>
+        </div>
+
+        <div id="admin-schedules-list" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <!-- Populated by admin.js -->
+        </div>
+      </section>
+
+      <!-- TAB 3: LEADS -->
+      <section id="panel-leads" class="admin-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-[#1f3b0e]">Khách cần tư vấn (Leads)</h2>
+            <p class="text-xs text-slate-500">Bấm mở thẳng Zalo khách hàng và cập nhật trạng thái chăm sóc (NEW → CONSULTING → CLOSED).</p>
+          </div>
+
+          <div id="leads-filter-pills" class="flex items-center gap-1.5 flex-wrap text-xs font-bold">
+            <button type="button" data-lead-filter="ALL" class="px-3 py-1.5 rounded-lg bg-[#2a4d14] text-white">Tất cả</button>
+            <button type="button" data-lead-filter="NEW" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600">NEW</button>
+            <button type="button" data-lead-filter="CONSULTING" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600">CONSULTING</button>
+            <button type="button" data-lead-filter="CLOSED" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600">CLOSED</button>
+          </div>
+        </div>
+
+        <div id="admin-leads-list" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <!-- Populated by admin.js -->
+        </div>
+      </section>
+
+      <!-- TAB 4: PHOTO ALBUMS -->
+      <section id="panel-albums" class="admin-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-[#1f3b0e]">Quản lý Kho ảnh (Photo_Albums)</h2>
+            <p class="text-xs text-slate-500">Tạo Album độc lập, tạo nhanh thư mục Google Drive, sinh PIN 4 số ngẫu nhiên và bật/tắt hiển thị.</p>
+          </div>
+          <button
+            type="button"
+            id="btn-new-album"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-medium transition-colors"
+          >
+            + Tạo Album mới
+          </button>
+        </div>
+
+        <div id="admin-albums-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated by admin.js -->
+        </div>
+      </section>
+
+      <!-- TAB 5: WEBSITE CONFIG -->
+      <section id="panel-config" class="admin-panel hidden max-w-3xl space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-[#1f3b0e]">Cấu hình Website (Config)</h2>
+          <p class="text-xs text-slate-500">Cập nhật tên thương hiệu, SĐT Zalo tư vấn, ảnh Hero Banner và mật khẩu đăng nhập Admin.</p>
+        </div>
+
+        <form id="admin-config-form" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="cfg-site-title" class="block text-xs font-bold text-slate-700 mb-1">Tên Website (site_title)</label>
+              <input id="cfg-site-title" name="site_title" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2a4d14]" />
+            </div>
+            <div>
+              <label for="cfg-zalo-phone" class="block text-xs font-bold text-slate-700 mb-1">Số điện thoại Zalo (zalo_phone)</label>
+              <input id="cfg-zalo-phone" name="zalo_phone" type="text" required placeholder="0987654321" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2a4d14]" />
+            </div>
+          </div>
+
+          <div>
+            <label for="cfg-zalo-oa" class="block text-xs font-bold text-slate-700 mb-1">Link Zalo OA / Chat (zalo_oa_link)</label>
+            <input id="cfg-zalo-oa" name="zalo_oa_link" type="text" placeholder="https://zalo.me/0987654321" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2a4d14]" />
+          </div>
+
+          <div>
+            <label for="cfg-footer-about" class="block text-xs font-bold text-slate-700 mb-1">Giới thiệu ngắn ở Footer (footer_about)</label>
+            <textarea id="cfg-footer-about" name="footer_about" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2a4d14]"></textarea>
+          </div>
+
+          <!-- Hero Banner Upload / Preview -->
+          <div class="space-y-2.5 p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <label class="block text-xs font-bold text-slate-700">Ảnh Hero Banner (hero_banner_id)</label>
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+              <img id="cfg-hero-preview" src="" alt="Hero preview" class="w-40 h-24 rounded-xl object-cover bg-slate-200 border border-slate-200 shrink-0" />
+              <div class="flex-1 w-full space-y-2">
+                <input id="cfg-hero-id" name="hero_banner_id" type="text" placeholder="Dán Google Drive File ID hoặc upload ảnh bên dưới" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#2a4d14]" />
+                <div class="flex items-center gap-2">
+                  <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-bold cursor-pointer transition-colors">
+                    <input id="cfg-hero-file" type="file" accept="image/*" class="hidden" />
+                    <span>Upload Hero Banner lên Drive</span>
+                  </label>
+                  <span id="cfg-hero-upload-status" class="text-xs text-slate-500"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Optional Change Admin Password -->
+          <div class="pt-4 border-t border-slate-200/80 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-800">Đổi mật khẩu Admin (tùy chọn)</h3>
+            <p class="text-xs text-slate-500">Để trống nếu bạn không muốn thay đổi mật khẩu hiện tại.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="cfg-new-pass" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu mới</label>
+                <input id="cfg-new-pass" name="new_password" type="password" autocomplete="new-password" placeholder="Nhập mật khẩu mới..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2a4d14]" />
+              </div>
+              <div>
+                <label for="cfg-confirm-pass" class="block text-xs font-bold text-slate-700 mb-1">Xác nhận mật khẩu mới</label>
+                <input id="cfg-confirm-pass" name="confirm_password" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2a4d14]" />
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button
+              type="submit"
+              id="cfg-save-btn"
+              class="px-6 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-medium transition-colors disabled:opacity-60"
+            >
+              Lưu cấu hình Website
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation for Admin (5 Tabs — Zero Horizontal Scroll) -->
+    <nav id="admin-mobile-nav" aria-label="Điều hướng quản trị di động" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-neutral-200">
+      <div class="grid grid-cols-5 h-16 max-w-lg mx-auto">
+        <button type="button" data-tab="tours" data-active="true" class="admin-mobile-tab mobile-nav-item flex flex-col items-center justify-center gap-0.5 text-[10px]">
+          <div class="relative">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 19l6-12 4.5 8 2.5-4.5L21 19H3z"/>
+            </svg>
+            <span id="mob-count-tours" class="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#2a4d14] text-white text-[9px] font-bold flex items-center justify-center leading-none">0</span>
+          </div>
+          <span>Tours</span>
+        </button>
+
+        <button type="button" data-tab="schedules" data-active="false" class="admin-mobile-tab mobile-nav-item flex flex-col items-center justify-center gap-0.5 text-[10px]">
+          <div class="relative">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="17" rx="2"/>
+              <path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+            <span id="mob-count-schedules" class="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#111111] text-white text-[9px] font-bold flex items-center justify-center leading-none">0</span>
+          </div>
+          <span>Lịch đi</span>
+        </button>
+
+        <button type="button" data-tab="leads" data-active="false" class="admin-mobile-tab mobile-nav-item flex flex-col items-center justify-center gap-0.5 text-[10px]">
+          <div class="relative">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>
+            </svg>
+            <span id="mob-count-leads" class="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#2a4d14] text-white text-[9px] font-bold flex items-center justify-center leading-none">0</span>
+          </div>
+          <span>Leads</span>
+        </button>
+
+        <button type="button" data-tab="albums" data-active="false" class="admin-mobile-tab mobile-nav-item flex flex-col items-center justify-center gap-0.5 text-[10px]">
+          <div class="relative">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2"/>
+              <circle cx="8.5" cy="10.5" r="1.5"/>
+              <path d="M21 15l-5-5L5 19"/>
+            </svg>
+            <span id="mob-count-albums" class="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#111111] text-white text-[9px] font-bold flex items-center justify-center leading-none">0</span>
+          </div>
+          <span>Kho ảnh</span>
+        </button>
+
+        <button type="button" data-tab="config" data-active="false" class="admin-mobile-tab mobile-nav-item flex flex-col items-center justify-center gap-0.5 text-[10px]">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+          </svg>
+          <span>Cấu hình</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 1: ADD / EDIT TOUR (WITH VISUAL ITINERARY_JSON & DRIVE UPLOADER)
+       ====================================================================== -->
+  <div id="tour-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm overflow-y-auto p-4">
+    <div class="modal-animate bg-white rounded-3xl max-w-4xl w-full mx-auto my-6 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-[#111111] text-white flex items-center justify-between">
+        <h3 id="tour-modal-heading" class="text-base font-bold">Thêm Tour mới</h3>
+        <button type="button" data-close-modal="tour-modal" class="p-1.5 rounded-lg hover:bg-white/15">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="tour-form" class="p-6 space-y-6">
+        <input type="hidden" id="tf-tour-id" />
+
+        <!-- Basic Tour Fields (No Price Fields!) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="tf-title" class="block text-xs font-bold text-slate-700 mb-1">Tên cung đường *</label>
+            <input id="tf-title" type="text" required placeholder="VD: Tà Xùa - Sống Lưng Khủng Long" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#2a4d14]" />
+          </div>
+          <div>
+            <label for="tf-slug" class="block text-xs font-bold text-slate-700 mb-1">Đường dẫn (slug) *</label>
+            <input id="tf-slug" type="text" required placeholder="ta-xua-song-lung-khung-long" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:border-[#2a4d14]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
+          <div class="col-span-2 sm:col-span-1">
+            <label for="tf-category" class="block text-xs font-bold text-slate-700 mb-1">Thể loại</label>
+            <select id="tf-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="Trekking">Trekking</option>
+              <option value="Hiking">Hiking</option>
+              <option value="Phượt">Phượt</option>
+            </select>
+          </div>
+          <div>
+            <label for="tf-difficulty" class="block text-xs font-bold text-slate-700 mb-1">Độ khó (1-5)</label>
+            <select id="tf-difficulty" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="1">1 - Nhẹ nhàng</option>
+              <option value="2">2 - Cơ bản</option>
+              <option value="3" selected>3 - Trung bình</option>
+              <option value="4">4 - Thử thách</option>
+              <option value="5">5 - Cực đại</option>
+            </select>
+          </div>
+          <div>
+            <label for="tf-elevation" class="block text-xs font-bold text-slate-700 mb-1">Độ cao (m)</label>
+            <input id="tf-elevation" type="number" min="0" step="1" placeholder="2865" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label for="tf-distance" class="block text-xs font-bold text-slate-700 mb-1">Cự ly (km)</label>
+            <input id="tf-distance" type="number" min="0" step="0.1" placeholder="14.5" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label for="tf-duration" class="block text-xs font-bold text-slate-700 mb-1">Thời lượng</label>
+            <input id="tf-duration" type="text" placeholder="2N1Đ" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label for="tf-zalo-prefill" class="block text-xs font-bold text-slate-700 mb-1">Tin nhắn mẫu tự copy khi bấm Zalo (zalo_prefill)</label>
+            <input id="tf-zalo-prefill" type="text" placeholder="Chào admin, mình muốn nhận tư vấn chi tiết tour..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label for="tf-status" class="block text-xs font-bold text-slate-700 mb-1">Trạng thái hiển thị</label>
+            <select id="tf-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="ACTIVE">ACTIVE (Hiển thị)</option>
+              <option value="HIDDEN">HIDDEN (Tạm ẩn)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Thumbnail & Gallery Uploaders (Canvas Compression 1600px, JPEG 0.82) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <label class="block text-xs font-bold text-slate-700">Ảnh đại diện (thumbnail_id)</label>
+            <div class="flex items-center gap-3">
+              <img id="tf-thumb-preview" src="" alt="" class="w-24 h-16 rounded-xl object-cover bg-slate-200 border border-slate-200 shrink-0" />
+              <div class="flex-1 space-y-2">
+                <input id="tf-thumb-id" type="text" placeholder="Drive File ID" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-bold cursor-pointer">
+                  <input id="tf-thumb-file" type="file" accept="image/*" class="hidden" />
+                  <span>Upload &amp; nén ảnh bìa</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-bold text-slate-700">Thư viện ảnh (gallery_ids)</label>
+              <label class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#111111] hover:bg-[#2a4d14] text-white text-[11px] font-medium cursor-pointer">
+                <input id="tf-gallery-files" type="file" accept="image/*" multiple class="hidden" />
+                <span>+ Upload nhiều ảnh</span>
+              </label>
+            </div>
+            <input id="tf-gallery-ids" type="text" placeholder="ID1, ID2, ID3..." class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+            <div id="tf-gallery-previews" class="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1"></div>
+          </div>
+        </div>
+
+        <!-- Visual itinerary_json Editor -->
+        <div class="space-y-4 border-t border-slate-200 pt-5">
+          <h4 class="text-sm font-extrabold text-[#1f3b0e]">Trình soạn thảo Lịch trình &amp; Checklist (itinerary_json)</h4>
+
+          <!-- Highlights -->
+          <div class="p-4 rounded-2xl bg-emerald-50/40 border border-emerald-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-[#2a4d14]">Điểm nhấn hành trình (highlights)</span>
+              <button type="button" id="btn-add-highlight" class="text-xs font-bold text-[#2a4d14] hover:underline">+ Thêm điểm nhấn</button>
+            </div>
+            <div id="editor-highlights" class="space-y-2"></div>
+          </div>
+
+          <!-- Days -->
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800">Lịch trình từng ngày (days)</span>
+              <button type="button" id="btn-add-day" class="text-xs font-bold text-[#2a4d14] hover:underline">+ Thêm ngày</button>
+            </div>
+            <div id="editor-days" class="space-y-3"></div>
+          </div>
+
+          <!-- Included & Checklist -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">Dịch vụ bao gồm (included)</span>
+                <button type="button" id="btn-add-included" class="text-xs font-bold text-[#2a4d14] hover:underline">+ Thêm mục</button>
+              </div>
+              <div id="editor-included" class="space-y-2"></div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">Checklist đồ dùng (checklist)</span>
+                <button type="button" id="btn-add-checklist" class="text-xs font-bold text-[#2a4d14] hover:underline">+ Thêm đồ dùng</button>
+              </div>
+              <div id="editor-checklist" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+          <button type="button" data-close-modal="tour-modal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50">
+            Hủy
+          </button>
+          <button type="submit" id="tf-save-btn" class="px-6 py-2.5 rounded-xl bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-bold shadow-sm disabled:opacity-60">
+            Lưu thông tin Tour
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: ADD / EDIT SCHEDULE
+       ====================================================================== -->
+  <div id="schedule-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm overflow-y-auto p-4">
+    <div class="modal-animate bg-white rounded-3xl max-w-lg w-full mx-auto my-10 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-[#111111] text-white flex items-center justify-between">
+        <h3 id="schedule-modal-heading" class="text-base font-bold">Tạo lịch khởi hành</h3>
+        <button type="button" data-close-modal="schedule-modal" class="p-1.5 rounded-lg hover:bg-white/15">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="schedule-form" class="p-6 space-y-4">
+        <input type="hidden" id="sf-schedule-id" />
+
+        <div>
+          <label for="sf-tour-id" class="block text-xs font-bold text-slate-700 mb-1">Chọn cung đường (Tour) *</label>
+          <select id="sf-tour-id" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3.5">
+          <div>
+            <label for="sf-start-date" class="block text-xs font-bold text-slate-700 mb-1">Ngày khởi hành *</label>
+            <input id="sf-start-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label for="sf-end-date" class="block text-xs font-bold text-slate-700 mb-1">Ngày kết thúc *</label>
+            <input id="sf-end-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label for="sf-slots-status" class="block text-xs font-bold text-slate-700 mb-1">Trạng thái chỗ (slots_status) *</label>
+          <input id="sf-slots-status" type="text" required placeholder="VD: Còn 6 chỗ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" data-slot-preset="Còn 10 chỗ" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[11px] font-bold text-slate-600">Còn 10 chỗ</button>
+            <button type="button" data-slot-preset="Còn 5 chỗ" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 text-[11px] font-bold text-slate-600">Còn 5 chỗ</button>
+            <button type="button" data-slot-preset="Sắp đủ đoàn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-orange-50 text-[11px] font-bold text-slate-600">Sắp đủ đoàn</button>
+            <button type="button" data-slot-preset="Đã đủ khách" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-red-50 text-[11px] font-bold text-slate-600">Đã đủ khách</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="sf-status" class="block text-xs font-bold text-slate-700 mb-1">Trạng thái đợt đi</label>
+          <select id="sf-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="OPEN">OPEN (Đang mở hiển thị)</option>
+            <option value="CLOSED">CLOSED (Đã đóng / ẩn)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="sf-note" class="block text-xs font-bold text-slate-700 mb-1">Ghi chú điểm đón / lịch trình</label>
+          <textarea id="sf-note" rows="2" placeholder="VD: Khởi hành tối thứ 6 từ Hà Nội" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+          <button type="button" data-close-modal="schedule-modal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600">Hủy</button>
+          <button type="submit" id="sf-save-btn" class="px-6 py-2.5 rounded-xl bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-bold disabled:opacity-60">Lưu lịch khởi hành</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: ADD / EDIT PHOTO ALBUM (CREATE DRIVE FOLDER + RANDOM PIN)
+       ====================================================================== -->
+  <div id="album-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm overflow-y-auto p-4">
+    <div class="modal-animate bg-white rounded-3xl max-w-lg w-full mx-auto my-8 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-[#111111] text-white flex items-center justify-between">
+        <h3 id="album-modal-heading" class="text-base font-bold">Tạo Album ảnh mới</h3>
+        <button type="button" data-close-modal="album-modal" class="p-1.5 rounded-lg hover:bg-white/15">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="album-form" class="p-6 space-y-4">
+        <input type="hidden" id="af-album-id" />
+
+        <div>
+          <label for="af-name" class="block text-xs font-bold text-slate-700 mb-1">Tên Album *</label>
+          <input id="af-name" type="text" required placeholder="VD: Tà Xùa Săn Mây - Đoàn 12/12" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="af-date" class="block text-xs font-bold text-slate-700 mb-1">Ngày đi (trip_date) *</label>
+            <input id="af-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+
+          <div>
+            <label for="af-pin" class="block text-xs font-bold text-slate-700 mb-1">Mã PIN 4 số *</label>
+            <div class="flex gap-2">
+              <input id="af-pin" type="text" required maxlength="4" pattern="\d{4}" placeholder="0000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold tracking-widest text-center" />
+              <button
+                type="button"
+                id="btn-random-pin"
+                class="px-3 py-2 rounded-lg bg-[#f4f7f1] hover:bg-[#e7efe0] text-[#2a4d14] text-xs font-semibold whitespace-nowrap transition-colors"
+                title="Tạo mã PIN 4 số ngẫu nhiên không trùng"
+              >
+                Random PIN
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drive Folder ID + Quick Create Folder Button -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="af-folder-id" class="block text-xs font-bold text-slate-700">Thư mục Google Drive (drive_folder_id) *</label>
+            <button
+              type="button"
+              id="btn-create-drive-folder"
+              class="px-3 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-[11px] font-bold transition-colors disabled:opacity-60"
+            >
+              Tạo nhanh thư mục trên Drive
+            </button>
+          </div>
+          <input id="af-folder-id" type="text" required placeholder="Dán ID thư mục Drive có sẵn hoặc bấm nút tạo nhanh" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono" />
+        </div>
+
+        <!-- Cover Photo Upload -->
+        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <label class="block text-xs font-bold text-slate-700">Ảnh bìa Album (cover_photo_id)</label>
+          <div class="flex items-center gap-3">
+            <img id="af-cover-preview" src="" alt="" class="w-24 h-16 rounded-xl object-cover bg-slate-200 border border-slate-200 shrink-0" />
+            <div class="flex-1 space-y-2">
+              <input id="af-cover-id" type="text" placeholder="Drive File ID ảnh bìa" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-bold cursor-pointer">
+                <input id="af-cover-file" type="file" accept="image/*" class="hidden" />
+                <span>Upload ảnh bìa lên Drive</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Toggle -->
+        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div>
+            <span class="block text-xs font-bold text-slate-800">Hiển thị công khai (is_active)</span>
+            <span class="block text-[11px] text-slate-500">Tắt để ẩn album khỏi trang Kho ảnh khách hàng.</span>
+          </div>
+          <button type="button" id="af-active-toggle" role="switch" aria-checked="true" class="toggle-switch"></button>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
+          <button type="button" data-close-modal="album-modal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-600">Hủy</button>
+          <button type="submit" id="af-save-btn" class="px-6 py-2.5 rounded-xl bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-bold disabled:opacity-60">Lưu Album</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
