@@ -9,7 +9,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Dancing+Script:wght@700&family=Inter:wght@500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Montserrat:wght@600;700&family=Pacifico&family=Playfair+Display:wght@600;700&family=Roboto+Mono:wght@500&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -48,17 +48,19 @@
         <nav class="hidden md:flex items-center gap-8 text-sm text-neutral-700">
           <a href="index.html#tours" class="hover:text-[#2a4d14] transition-colors">Cung đường</a>
           <a href="index.html#schedules" class="hover:text-[#2a4d14] transition-colors">Lịch khởi hành</a>
-          <a href="gallery.html" class="text-[#2a4d14] font-semibold">Kho ảnh chuyến đi</a>
         </nav>
 
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            id="nav-zalo-btn"
-            class="px-4 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs sm:text-sm font-medium transition-colors"
+          <a
+            href="gallery.html"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs sm:text-sm font-medium transition-colors"
           >
-            Tư vấn Zalo
-          </button>
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span>Su Photo</span>
+          </a>
 
           <button
             type="button"
@@ -77,7 +79,6 @@
       <div id="mobile-menu" class="hidden md:hidden pb-4 pt-2 border-t border-neutral-200 space-y-1 text-sm">
         <a href="index.html#tours" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Cung đường</a>
         <a href="index.html#schedules" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Lịch khởi hành</a>
-        <a href="gallery.html" class="block px-3 py-2 rounded-lg font-semibold text-[#2a4d14] bg-[#f4f7f1]">Kho ảnh chuyến đi</a>
       </div>
     </div>
   </header>
@@ -178,11 +179,6 @@
               </button>
             </div>
           </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs text-neutral-500 shrink-0">Màu ảnh:</span>
-            <div id="color-filter-bar" class="flex flex-wrap items-center gap-1.5"></div>
-          </div>
         </div>
       </div>
 
@@ -245,48 +241,494 @@
     </div>
   </div>
 
-  <!-- LIGHTBOX MODAL -->
-  <div id="gallery-lightbox" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col">
-    <div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 text-white border-b border-white/10">
-      <div class="flex items-center gap-3 min-w-0">
-        <span id="lb-counter" class="text-xs text-neutral-300 shrink-0">1 / 1</span>
-        <span id="lb-filename" class="text-xs italic text-neutral-400 truncate hidden sm:inline"></span>
+  <!-- SU PHOTO STUDIO MODAL (GO WITH SU Editorial Theme · Hachi Studio UX) -->
+  <div id="gallery-lightbox" class="hidden fixed inset-0 z-50 bg-[#faf9f6] text-[#111111] flex flex-col">
+    <!-- Top Editorial Studio Toolbar -->
+    <div class="flex items-center justify-between gap-2 px-3 sm:px-5 h-14 bg-white border-b border-neutral-200 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#2a4d14] shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+          <span class="hidden sm:inline">Su Studio</span>
+        </span>
+        <span class="text-neutral-300 hidden sm:inline">·</span>
+        <span id="lb-counter" class="text-xs font-medium text-neutral-600 shrink-0">1 / 1</span>
+        <span id="lb-filename" class="text-xs italic text-neutral-400 truncate hidden md:inline"></span>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button type="button" id="lb-fav-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium" title="Yêu thích">
-          <svg id="lb-fav-icon" class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div class="flex items-center gap-1 sm:gap-1.5">
+        <button
+          type="button"
+          id="studio-compare-btn"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#2a4d14] text-[#111111] text-[11px] sm:text-xs font-medium transition-colors"
+          title="So sánh ảnh gốc và ảnh đã chỉnh"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"/>
+            <path d="M12 4v16"/>
+          </svg>
+          <span class="hidden sm:inline">Ảnh gốc</span>
+        </button>
+
+        <button
+          type="button"
+          id="studio-top-grid-btn"
+          class="p-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#2a4d14] text-[#111111] transition-colors"
+          title="Bật/tắt lưới bố cục 3×3"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          id="studio-reset-btn"
+          class="p-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#2a4d14] text-[#111111] transition-colors"
+          title="Đặt lại toàn bộ chỉnh sửa"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v5h5"/>
+          </svg>
+        </button>
+
+        <button type="button" id="lb-fav-btn" class="p-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#2a4d14] text-[#111111] transition-colors" title="Yêu thích">
+          <svg id="lb-fav-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
           </svg>
-          <span class="hidden sm:inline">Yêu thích</span>
         </button>
 
-        <button type="button" id="lb-download-filtered-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-medium">
-          <span id="lb-download-label">Tải ảnh</span>
-        </button>
+        <!-- Save Dropdown: Original Resolution vs Social Media (2048px) -->
+        <div class="relative">
+          <button
+            type="button"
+            id="lb-download-filtered-btn"
+            aria-haspopup="true"
+            aria-expanded="false"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-medium transition-colors disabled:opacity-50"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+            </svg>
+            <span id="lb-download-label">Lưu</span>
+            <svg class="w-3 h-3 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
 
-        <a id="lb-download-original-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-neutral-200 text-xs">
-          Ảnh gốc
+          <div
+            id="studio-save-menu"
+            class="hidden absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-neutral-200 shadow-xl py-1.5 z-40 text-left"
+          >
+            <button
+              type="button"
+              id="studio-export-social-btn"
+              class="w-full px-3.5 py-2.5 text-left hover:bg-[#f4f7f1] transition-colors flex items-start gap-2.5"
+            >
+              <svg class="w-4 h-4 text-[#2a4d14] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/>
+              </svg>
+              <div>
+                <span class="block text-xs font-bold text-[#111111]">Chuẩn MXH (2048px)</span>
+                <span class="block text-[10px] italic text-neutral-500">Cạnh dài 2048px, giữ đúng tỉ lệ ảnh</span>
+              </div>
+            </button>
+
+            <div class="my-1 border-t border-neutral-100"></div>
+
+            <button
+              type="button"
+              id="studio-export-original-btn"
+              class="w-full px-3.5 py-2.5 text-left hover:bg-[#f4f7f1] transition-colors flex items-start gap-2.5"
+            >
+              <svg class="w-4 h-4 text-[#111111] shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <div>
+                <span class="block text-xs font-bold text-[#111111]">Original (Kích thước gốc)</span>
+                <span class="block text-[10px] italic text-neutral-500">Giữ nguyên độ phân giải gốc của ảnh</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <a id="lb-download-original-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#111111] text-neutral-700 text-xs" title="Mở file gốc trên Drive">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/>
+          </svg>
+          <span>Gốc</span>
         </a>
 
-        <button type="button" id="lb-close-btn" aria-label="Đóng" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        <button type="button" id="lb-close-btn" aria-label="Đóng" class="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-[#111111]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
     </div>
 
-    <div id="lb-stage" class="flex-1 relative flex items-center justify-center px-3 sm:px-14 py-4 min-h-0">
-      <button type="button" id="lb-prev-btn" aria-label="Ảnh trước" class="absolute left-3 sm:left-5 p-2.5 rounded-full bg-white/10 hover:bg-white/25 text-white z-10">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-      </button>
-      <img id="lb-image" src="" alt="" class="photo-filter-target max-h-full max-w-full object-contain rounded select-none" />
-      <button type="button" id="lb-next-btn" aria-label="Ảnh tiếp" class="absolute right-3 sm:right-5 p-2.5 rounded-full bg-white/10 hover:bg-white/25 text-white z-10">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-      </button>
-    </div>
+    <!-- Main Studio Body: Neutral Photo Stage + Editorial Paper Control Drawer -->
+    <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+      <!-- Interactive Canvas Stage -->
+      <div id="lb-stage" class="flex-1 relative flex items-center justify-center bg-[#181816] p-3 sm:p-6 min-h-0 overflow-hidden select-none">
+        <button type="button" id="lb-prev-btn" aria-label="Ảnh trước" class="absolute left-2 sm:left-4 p-2 rounded-full bg-white/90 hover:bg-white text-[#111111] z-10 shadow-sm">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
 
-    <div class="px-4 py-3 border-t border-white/10 bg-black/50">
-      <div id="lb-filter-bar" class="flex flex-wrap items-center justify-center gap-1.5"></div>
+        <canvas id="studio-canvas" class="max-h-full max-w-full object-contain rounded shadow-xl touch-none"></canvas>
+        <img id="lb-image" src="" alt="" class="hidden photo-filter-target max-h-full max-w-full object-contain rounded select-none" />
+
+        <div id="studio-loading" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/55 z-20 gap-2 text-white">
+          <svg class="w-7 h-7 animate-spin" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          <span class="text-xs text-neutral-200">Đang nạp ảnh vào Su Studio...</span>
+        </div>
+
+        <div id="studio-compare-badge" class="hidden absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-white/95 text-[#111111] border border-neutral-200 text-[11px] font-semibold z-10 shadow">
+          Đang xem ảnh gốc
+        </div>
+
+        <button type="button" id="lb-next-btn" aria-label="Ảnh tiếp" class="absolute right-2 sm:right-4 p-2 rounded-full bg-white/90 hover:bg-white text-[#111111] z-10 shadow-sm">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Studio Control Panel (Book Paper White + Moss Green #2A4D14 + Black #111111) -->
+      <aside class="w-full lg:w-[360px] xl:w-[390px] bg-[#faf9f6] border-t lg:border-t-0 lg:border-l border-neutral-200 flex flex-col max-h-[48vh] lg:max-h-none shrink-0">
+        <!-- 6 Icon Tool Tabs (Hachi Studio Dock Pattern) -->
+        <div id="studio-tabs" class="grid grid-cols-6 border-b border-neutral-200 bg-white text-[10px] shrink-0">
+          <button type="button" data-studio-tab="looks" class="studio-tab-btn relative py-2 flex flex-col items-center justify-center gap-0.5 border-b-2 border-[#2a4d14] text-[#2a4d14] font-semibold">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 2a10 10 0 00-1 19.95c1.1.1 2-.75 2-1.85 0-.48-.19-.94-.5-1.28-.32-.35-.5-.8-.5-1.32a2 2 0 012-2h2.2A4.8 4.8 0 0021 10.7C21 5.9 16.97 2 12 2z"/>
+            </svg>
+            <span>Màu</span>
+            <i id="dot-tab-looks" class="hidden absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#2a4d14]"></i>
+          </button>
+
+          <button type="button" data-studio-tab="color" class="studio-tab-btn relative py-2 flex flex-col items-center justify-center gap-0.5 border-b-2 border-transparent text-neutral-500 hover:text-[#111111]">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+              <circle cx="9" cy="6" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/>
+            </svg>
+            <span>Chỉnh</span>
+            <i id="dot-tab-color" class="hidden absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#2a4d14]"></i>
+          </button>
+
+          <button type="button" data-studio-tab="makeup" class="studio-tab-btn relative py-2 flex flex-col items-center justify-center gap-0.5 border-b-2 border-transparent text-neutral-500 hover:text-[#111111]">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.8 4.8L18.5 9.5l-4.7 1.7L12 16l-1.8-4.8L5.5 9.5l4.7-1.7L12 3z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
+            </svg>
+            <span>Makeup</span>
+            <i id="dot-tab-makeup" class="hidden absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#2a4d14]"></i>
+          </button>
+
+          <button type="button" data-studio-tab="effects" class="studio-tab-btn relative py-2 flex flex-col items-center justify-center gap-0.5 border-b-2 border-transparent text-neutral-500 hover:text-[#111111]">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5"/>
+            </svg>
+            <span>Hiệu ứng</span>
+            <i id="dot-tab-effects" class="hidden absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#2a4d14]"></i>
+          </button>
+
+          <button type="button" data-studio-tab="crop" class="studio-tab-btn relative py-2 flex flex-col items-center justify-center gap-0.5 border-b-2 border-transparent text-neutral-500 hover:text-[#111111]">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 2v14a2 2 0 002 2h14M18 22V8a2 2 0 00-2-2H2"/>
+            </svg>
+            <span>Cắt</span>
+            <i id="dot-tab-crop" class="hidden absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#2a4d14]"></i>
+          </button>
+
+          <button type="button" data-studio-tab="text" class="studio-tab-btn relative py-2 flex flex-col items-center justify-center gap-0.5 border-b-2 border-transparent text-neutral-500 hover:text-[#111111]">
+            <span class="text-sm font-bold leading-4 font-serif">Aa</span>
+            <span>Chữ</span>
+            <i id="dot-tab-text" class="hidden absolute top-1.5 right-2 w-1.5 h-1.5 rounded-full bg-[#2a4d14]"></i>
+          </button>
+        </div>
+
+        <!-- Scrollable Tool Body -->
+        <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+
+          <!-- TAB 1: LOOKS & 12 3D FILM LUTS (1-Row Horizontal Scroll on Mobile, 3-Col Grid on Desktop) -->
+          <div id="studio-panel-looks" class="studio-panel space-y-2.5">
+            <div class="p-2.5 rounded-lg bg-white border border-neutral-200 space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-[#111111]">Độ mạnh bộ màu</span>
+                <span id="studio-look-strength-val" class="text-[#2a4d14] font-mono font-semibold">100%</span>
+              </div>
+              <input id="studio-look-strength" type="range" min="0" max="100" step="1" value="100" class="w-full accent-[#2a4d14]" />
+              <p id="studio-look-note" class="text-[11px] italic text-neutral-500"></p>
+            </div>
+
+            <!-- Horizontal Scroll Row on Mobile / Wrap on Desktop -->
+            <div id="studio-look-groups" class="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 pb-1 lg:flex-wrap lg:overflow-visible"></div>
+            <div id="studio-looks-grid" class="flex flex-nowrap overflow-x-auto no-scrollbar gap-2 pb-1 lg:grid lg:grid-cols-3 lg:overflow-visible"></div>
+          </div>
+
+          <!-- TAB 2: AUTO-COLOR & 10 MANUAL SLIDERS -->
+          <div id="studio-panel-color" class="studio-panel hidden space-y-3">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="studio-auto-color-btn"
+                class="flex-1 py-2 px-3 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"/>
+                </svg>
+                <span>Cân màu tự động</span>
+              </button>
+              <button
+                type="button"
+                id="studio-reset-color-btn"
+                class="py-2 px-3 rounded-lg bg-white border border-neutral-300 hover:border-[#111111] text-[#111111] text-xs inline-flex items-center gap-1"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8M3 3v5h5"/>
+                </svg>
+                <span>Đặt lại</span>
+              </button>
+            </div>
+            <div id="studio-color-sliders" class="space-y-2.5 bg-white p-3 rounded-lg border border-neutral-200"></div>
+          </div>
+
+          <!-- TAB 3: MAKEUP (FACE LANDMARKER: SMOOTH, BLEMISH, BRIGHTEN, EYES, LIPS, BLUSH, SLIM) -->
+          <div id="studio-panel-makeup" class="studio-panel hidden space-y-3">
+            <div class="p-3 rounded-lg bg-white border border-neutral-200 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <p id="makeup-status-text" class="text-xs text-neutral-600 leading-snug">Nhận diện khuôn mặt để làm mịn da, xóa mụn, mắt sáng &amp; son môi.</p>
+                <button
+                  type="button"
+                  id="makeup-detect-btn"
+                  class="shrink-0 px-3 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-[11px] font-medium transition-colors disabled:opacity-50"
+                >
+                  Quét mặt
+                </button>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-1 border-t border-neutral-100">
+                <button type="button" id="makeup-preset-natural" class="flex-1 py-1.5 px-2.5 rounded-lg bg-[#f4f7f1] hover:bg-[#e7efe0] text-[#2a4d14] text-[11px] font-medium transition-colors">
+                  Tự nhiên
+                </button>
+                <button type="button" id="makeup-preset-glow" class="flex-1 py-1.5 px-2.5 rounded-lg bg-white border border-neutral-200 hover:border-[#2a4d14] text-[#111111] text-[11px] font-medium transition-colors">
+                  Rạng rỡ
+                </button>
+                <button type="button" id="makeup-reset-btn" class="py-1.5 px-2.5 rounded-lg bg-white border border-neutral-200 hover:border-[#111111] text-neutral-600 text-[11px]">
+                  Đặt lại
+                </button>
+              </div>
+            </div>
+
+            <!-- Lip Color Swatches -->
+            <div class="p-3 rounded-lg bg-white border border-neutral-200 space-y-2">
+              <span class="block text-[11px] font-semibold text-[#111111]">Tông màu son môi</span>
+              <div id="makeup-lip-colors" class="flex items-center gap-2.5"></div>
+            </div>
+
+            <!-- 7 Makeup Sliders -->
+            <div id="studio-makeup-sliders" class="space-y-2.5 bg-white p-3 rounded-lg border border-neutral-200"></div>
+          </div>
+
+          <!-- TAB 4: GLFX.JS GPU EFFECTS & SHARPENING -->
+          <div id="studio-panel-effects" class="studio-panel hidden space-y-3">
+            <!-- Sharpen & Denoise Accordion on TOP -->
+            <details class="p-3 rounded-lg bg-white border border-neutral-200 space-y-2.5">
+              <summary class="cursor-pointer text-xs font-semibold text-[#111111] flex items-center gap-1.5 select-none">
+                <svg class="w-3.5 h-3.5 text-[#2a4d14]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/>
+                </svg>
+                <span>Làm nét ảnh &amp; Giảm nhiễu</span>
+              </summary>
+              <div class="pt-2 space-y-2.5">
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px]"><span class="text-neutral-600">Làm nét (Unsharp Mask)</span><span id="eff-unsharp-val" class="font-mono text-[#2a4d14]">0%</span></div>
+                  <input id="eff-unsharp" type="range" min="0" max="100" step="1" value="0" class="w-full accent-[#2a4d14]" />
+                </div>
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px]"><span class="text-neutral-600">Giảm nhiễu (Denoise)</span><span id="eff-denoise-val" class="font-mono text-[#2a4d14]">0%</span></div>
+                  <input id="eff-denoise" type="range" min="0" max="100" step="1" value="0" class="w-full accent-[#2a4d14]" />
+                </div>
+              </div>
+            </details>
+
+            <!-- Search Effects -->
+            <div class="relative">
+              <svg class="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+              <input
+                id="studio-effect-search"
+                type="search"
+                placeholder="Tìm hiệu ứng: Bokeh, film, phác thảo..."
+                class="w-full pl-8 pr-3 py-2 rounded-lg bg-white border border-neutral-300 text-xs text-[#111111] placeholder:text-neutral-400 focus:outline-none focus:border-[#2a4d14]"
+              />
+            </div>
+
+            <div id="studio-effect-groups" class="flex flex-nowrap overflow-x-auto no-scrollbar gap-1.5 pb-1 lg:flex-wrap lg:overflow-visible"></div>
+
+            <!-- Active Effect Sliders -->
+            <div id="eff-sliders-box" class="hidden space-y-2.5 p-3 rounded-lg bg-white border border-neutral-200">
+              <div class="space-y-1">
+                <div class="flex justify-between text-xs"><span id="eff-active-name" class="font-semibold text-[#111111]">Mức hiệu ứng</span><span id="eff-amount-val" class="font-mono text-[#2a4d14]">65%</span></div>
+                <input id="eff-amount" type="range" min="0" max="100" step="1" value="65" class="w-full accent-[#2a4d14]" />
+              </div>
+              <div id="eff-scale-wrap" class="space-y-1">
+                <div class="flex justify-between text-xs"><span class="text-neutral-600">Độ rộng / Cỡ hạt</span><span id="eff-scale-val" class="font-mono text-neutral-600">50%</span></div>
+                <input id="eff-scale" type="range" min="0" max="100" step="1" value="50" class="w-full accent-[#2a4d14]" />
+              </div>
+            </div>
+
+            <div id="studio-effects-grid" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- TAB 5: CROP, ROTATE 90°, HORIZON LEVEL, ZOOM, MIRROR & GRID -->
+          <div id="studio-panel-crop" class="studio-panel hidden space-y-3.5">
+            <!-- Rotate 90° & Horizon Leveling -->
+            <div class="p-3 rounded-lg bg-white border border-neutral-200 space-y-3">
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  id="crop-rotate-left-btn"
+                  class="flex-1 py-2 px-2.5 rounded-lg bg-[#faf9f6] border border-neutral-200 hover:border-[#2a4d14] text-[#111111] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8M3 3v5h5"/>
+                  </svg>
+                  <span>Xoay trái</span>
+                </button>
+                <button
+                  type="button"
+                  id="crop-rotate-right-btn"
+                  class="flex-1 py-2 px-2.5 rounded-lg bg-[#faf9f6] border border-neutral-200 hover:border-[#2a4d14] text-[#111111] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5"/>
+                  </svg>
+                  <span>Xoay phải</span>
+                </button>
+              </div>
+
+              <div class="space-y-1.5 pt-2 border-t border-neutral-100">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-[#111111] inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 text-[#2a4d14]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path stroke-linecap="round" d="M2 12h20M7 8l-2 4 2 4M17 8l2 4-2 4"/>
+                    </svg>
+                    Cân bằng
+                  </span>
+                  <div class="flex items-center gap-2">
+                    <span id="crop-straighten-val" class="font-mono text-[#2a4d14] font-semibold">0.0°</span>
+                    <button type="button" id="crop-straighten-zero-btn" class="text-[10px] underline text-neutral-500 hover:text-[#111111]">0°</button>
+                  </div>
+                </div>
+                <input id="crop-straighten" type="range" min="-45" max="45" step="0.5" value="0" class="w-full accent-[#2a4d14]" />
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <span class="block text-xs font-semibold text-[#111111]">Tỷ lệ khung ảnh</span>
+              <div id="studio-ratios-grid" class="grid grid-cols-3 gap-2"></div>
+            </div>
+
+            <div class="p-3 rounded-lg bg-white border border-neutral-200 space-y-1.5">
+              <div class="flex justify-between text-xs"><span class="font-semibold text-[#111111]">Thu phóng (Zoom)</span><span id="crop-zoom-val" class="font-mono text-[#2a4d14]">1.00x</span></div>
+              <input id="crop-zoom" type="range" min="1" max="3" step="0.05" value="1" class="w-full accent-[#2a4d14]" />
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="crop-mirror-btn" class="flex-1 py-2 px-3 rounded-lg bg-white border border-neutral-300 hover:border-[#2a4d14] text-[#111111] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M8 7l-5 5 5 5V7zM16 7l5 5-5 5V7z"/>
+                </svg>
+                <span>Lật ngang</span>
+              </button>
+              <button type="button" id="crop-grid-btn" class="flex-1 py-2 px-3 rounded-lg bg-white border border-neutral-300 hover:border-[#2a4d14] text-[#111111] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>
+                </svg>
+                <span>Lưới 3×3</span>
+              </button>
+              <button type="button" id="crop-reset-btn" class="py-2 px-3 rounded-lg bg-white border border-neutral-300 hover:border-[#111111] text-neutral-600 text-xs">
+                Đặt lại
+              </button>
+            </div>
+            <p class="text-[11px] italic text-neutral-500">Khi phóng to hoặc cắt tỷ lệ, kéo trực tiếp trên ảnh để căn lại bố cục.</p>
+          </div>
+
+          <!-- TAB 5: TEXT OVERLAY -->
+          <div id="studio-panel-text" class="studio-panel hidden space-y-3">
+            <div>
+              <label for="studio-text-input" class="block text-xs font-semibold text-[#111111] mb-1">Nội dung chữ trên ảnh (tối đa 160 ký tự)</label>
+              <textarea
+                id="studio-text-input"
+                rows="2"
+                maxlength="160"
+                placeholder="VD: Tà Xùa 2.865m · GO WITH SU"
+                class="w-full px-3 py-2 rounded-lg bg-white border border-neutral-300 text-xs text-[#111111] placeholder:text-neutral-400 focus:outline-none focus:border-[#2a4d14]"
+              ></textarea>
+            </div>
+
+            <div class="space-y-1.5">
+              <span class="block text-xs font-semibold text-[#111111]">Kiểu chữ</span>
+              <div id="studio-fonts-grid" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="space-y-1.5">
+                <span class="block text-xs font-semibold text-[#111111]">Phong cách</span>
+                <div id="studio-text-styles" class="flex gap-1">
+                  <button type="button" data-tstyle="plain" class="flex-1 py-1.5 rounded-lg text-[11px] bg-[#2a4d14] text-white">Đơn</button>
+                  <button type="button" data-tstyle="outline" class="flex-1 py-1.5 rounded-lg text-[11px] bg-white border border-neutral-300 text-neutral-700">Viền</button>
+                  <button type="button" data-tstyle="label" class="flex-1 py-1.5 rounded-lg text-[11px] bg-white border border-neutral-300 text-neutral-700">Nhãn</button>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <span class="block text-xs font-semibold text-[#111111]">Canh lề</span>
+                <div id="studio-text-aligns" class="flex gap-1">
+                  <button type="button" data-talign="left" title="Canh trái" class="flex-1 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M3 6h18M3 12h12M3 18h15"/></svg>
+                  </button>
+                  <button type="button" data-talign="center" title="Canh giữa" class="flex-1 py-1.5 rounded-lg bg-[#2a4d14] text-white flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M3 6h18M6 12h12M4 18h16"/></svg>
+                  </button>
+                  <button type="button" data-talign="right" title="Canh phải" class="flex-1 py-1.5 rounded-lg bg-white border border-neutral-300 text-neutral-700 flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M3 6h18M9 12h12M6 18h15"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="block text-xs font-semibold text-[#111111]">Màu chữ</span>
+                <label class="inline-flex items-center gap-1 text-[11px] text-neutral-500 cursor-pointer hover:text-[#2a4d14]">
+                  <span>Màu tùy chọn</span>
+                  <input id="studio-text-custom-color" type="color" value="#ffffff" class="w-5 h-5 rounded cursor-pointer border border-neutral-300 bg-transparent p-0" />
+                </label>
+              </div>
+              <div id="studio-text-colors" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 bg-white p-3 rounded-lg border border-neutral-200">
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px]"><span class="text-neutral-600">Cỡ chữ</span><span id="text-size-val" class="font-mono text-[#2a4d14]">5%</span></div>
+                <input id="studio-text-size" type="range" min="2" max="12" step="0.5" value="5" class="w-full accent-[#2a4d14]" />
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px]"><span class="text-neutral-600">Độ rõ</span><span id="text-opacity-val" class="font-mono text-[#2a4d14]">100%</span></div>
+                <input id="studio-text-opacity" type="range" min="20" max="100" step="5" value="100" class="w-full accent-[#2a4d14]" />
+              </div>
+            </div>
+            <p class="text-[11px] italic text-neutral-500">Kéo trực tiếp trên ảnh để di chuyển vị trí chữ.</p>
+          </div>
+
+        </div>
+      </aside>
     </div>
   </div>
 
@@ -358,6 +800,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/photo-studio.js"></script>
   <script src="js/gallery.js"></script>
 </body>
 </html>

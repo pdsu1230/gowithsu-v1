@@ -56,6 +56,7 @@
       }
 
       state.tour = found;
+      cfg.trackPageView('tour-detail', found.title || found.slug || '');
       state.schedules = (data.schedules || []).filter(
         (s) =>
           String(s.tour_id) === String(found.tour_id) &&
@@ -376,9 +377,10 @@
     if (sorted.length === 0) {
       container.innerHTML = `
         <div class="rounded-lg bg-[#faf9f6] border border-neutral-200 p-5 text-sm text-neutral-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span>Hiện chưa có đợt ghép đoàn mở sẵn. Bạn có thể nhắn Zalo để hỏi lịch mới nhất hoặc đặt lịch riêng cho nhóm.</span>
-          <button type="button" id="ask-custom-schedule-btn" class="shrink-0 px-4 py-2 rounded-lg bg-[#2a4d14] text-white text-xs font-medium hover:bg-[#1f3b0e]">
-            Hỏi lịch đi qua Zalo
+          <span>Hiện chưa có đợt ghép đoàn mở sẵn. Bạn có thể hỏi lịch mới nhất hoặc đặt lịch riêng cho nhóm.</span>
+          <button type="button" id="ask-custom-schedule-btn" class="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-[#2a4d14] hover:underline underline-offset-4">
+            <span>Hỏi lịch mới nhất</span>
+            <span aria-hidden="true">→</span>
           </button>
         </div>
       `;
@@ -414,9 +416,10 @@
             <button
               type="button"
               data-sch-msg="${cfg.escapeHtml(msg)}"
-              class="shrink-0 px-4 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs sm:text-sm font-medium transition-colors"
+              class="shrink-0 inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-[#2a4d14] hover:text-[#1f3b0e] hover:underline underline-offset-4 transition-colors"
             >
-              Hỏi lịch này qua Zalo
+              <span>Hỏi đợt này</span>
+              <span aria-hidden="true">→</span>
             </button>
           </div>
         `;
@@ -493,7 +496,7 @@
   }
 
   function bindStaticEvents() {
-    ['nav-zalo-btn', 'sidebar-zalo-btn', 'mobile-zalo-btn'].forEach((id) => {
+    ['sidebar-zalo-btn', 'mobile-zalo-btn'].forEach((id) => {
       document.getElementById(id)?.addEventListener('click', openTourZalo);
     });
 

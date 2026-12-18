@@ -13,6 +13,8 @@
   const state = {
     activeTab: 'tours',
     leadFilter: 'ALL',
+    analyticsDays: 14,
+    analyticsData: null,
     config: {},
     tours: [],
     schedules: [],
@@ -28,6 +30,7 @@
     bindScheduleFormEvents();
     bindAlbumFormEvents();
     bindConfigFormEvents();
+    bindAnalyticsEvents();
 
     // Auto-login if session token exists
     if (api.getAdminToken()) {
@@ -97,6 +100,7 @@
 
     document.getElementById('admin-refresh-btn')?.addEventListener('click', () => {
       loadAdminData();
+      loadAnalyticsData();
     });
   }
 
@@ -132,6 +136,7 @@
       renderLeadsTab();
       renderAlbumsTab();
       populateConfigTab();
+      loadAnalyticsData();
     } catch (err) {
       cfg.showToast(err.message || 'Không thể tải dữ liệu quản trị.', 'error');
     } finally {
@@ -179,6 +184,9 @@
     document.querySelectorAll('.admin-panel').forEach((panel) => {
       panel.classList.toggle('hidden', panel.id !== `panel-${tabName}`);
     });
+    if (tabName === 'analytics' && !state.analyticsData) {
+      loadAnalyticsData();
+    }
   }
 
   function bindModalEvents() {
@@ -1270,5 +1278,261 @@
         btn.textContent = 'Lưu cấu hình Website';
       }
     });
+  }
+
+  /* =========================================================================
+     TAB 6: WEBSITE ANALYTICS (CLOUDFLARE D1 /api/stats)
+     ========================================================================= */
+  function bindAnalyticsEvents() {
+    document.querySelectorAll('#analytics-range-pills [data-analytics-days]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const days = Number(btn.dataset.analyticsDays) || 14;
+        state.analyticsDays = days;
+        document.querySelectorAll('#analytics-range-pills [data-analytics-days]').forEach((b) => {
+          const active = Number(b.dataset.analyticsDays) === days;
+          b.className = active
+            ? 'px-3 py-1.5 rounded-lg bg-[#2a4d14] text-white'
+            : 'px-3 py-1.5 rounded-lg bg-white border border-neutral-200 text-neutral-600 hover:border-[#2a4d14]';
+        });
+        loadAnalyticsData();
+      });
+    });
+  }
+
+  async function loadAnalyticsData() {
+    const token = api.getAdminToken();
+    if (!token) return;
+
+    const loadingEl = document.getElementById('analytics-loading');
+    const errorEl = document.getElementById('analytics-error');
+    const errorTextEl = document.getElementById('analytics-error-text');
+    const contentEl = document.getElementById('analytics-content');
+
+    if (state.activeTab === 'analytics') {
+      loadingEl?.classList.remove('hidden');
+      errorEl?.classList.add('hidden');
+    }
+
+    try {
+      const resp = await fetch(`/api/stats?days=${encodeURIComponent(state.analyticsDays)}`, {
+        method: 'GET',
+        headers: {
+          'X-Admin-Token': token,
+        },
+        cache: 'no-store',
+      });
+
+      const contentType = resp.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('Endpoint /api/stats chỉ hoạt động trên bản deploy Cloudflare Pages.');
+      }
+
+      const payload = await resp.json();
+      if (!resp.ok || payload.status !== 'success') {
+        throw new Error(payload.message || 'Không thể tải dữ liệu thống kê truy cập.');
+      }
+
+      state.analyticsData = payload.data;
+      renderAnalyticsTab(payload.data);
+      errorEl?.classList.add('hidden');
+      contentEl?.classList.remove('hidden');
+    } catch (err) {
+      if (errorTextEl) {
+        errorTextEl.textContent = err.message || 'Chưa kết nối được dữ liệu thống kê.';
+      }
+      errorEl?.classList.remove('hidden');
+      contentEl?.classList.add('hidden');
+    } finally {
+      loadingEl?.classList.add('hidden');
+    }
+  }
+
+  function renderAnalyticsTab(data) {
+    if (!data) return;
+    const s = data.summary || {};
+
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(val);
+    };
+
+    const fmt = (n) => cfg.formatNumberVN(Number(n) || 0);
+
+    setText('tab-count-views', fmt(s.todayViews));
+    const mobBadge = document.getElementById('mob-count-views');
+    if (mobBadge) {
+      mobBadge.textContent = (s.todayViews || 0) > 99 ? '99+' : String(s.todayViews || 0);
+      mobBadge.classList.toggle('hidden', !(s.todayViews > 0));
+    }
+
+    setText('stat-today-views', fmt(s.todayViews));
+    setText('stat-today-visitors', `${fmt(s.todayVisitors)} khách riêng biệt`);
+    setText('stat-7d-views', fmt(s.last7Views));
+    setText('stat-7d-visitors', `${fmt(s.last7Visitors)} khách riêng biệt`);
+    setText('stat-30d-views', fmt(s.last30Views));
+    setText('stat-30d-visitors', `${fmt(s.last30Visitors)} khách riêng biệt`);
+    setText('stat-total-views', fmt(s.totalViews));
+    setText('stat-total-visitors', `${fmt(s.totalVisitors)} lượt khách`);
+
+    setText('analytics-chart-subtitle', `${data.rangeDays || 14} ngày gần nhất`);
+
+    // 1. Daily Bar Chart
+    const chartEl = document.getElementById('analytics-daily-chart');
+    const daily = Array.isArray(data.daily) ? data.daily : [];
+    if (chartEl) {
+      const maxViews = Math.max(1, ...daily.map((d) => d.views || 0));
+      const compactLabels = daily.length > 16;
+
+      chartEl.innerHTML = `
+        <div class="w-full overflow-x-auto no-scrollbar">
+          <div class="flex items-end gap-1.5 sm:gap-2 h-44 pt-5 pb-1 border-b border-neutral-200" style="min-width: ${Math.max(280, daily.length * 22)}px">
+            ${daily
+              .map((d, idx) => {
+                const vPct = d.views > 0 ? Math.max(6, Math.round((d.views / maxViews) * 100)) : 2;
+                const uPct = d.visitors > 0 ? Math.max(4, Math.round((d.visitors / maxViews) * 100)) : 0;
+                const parts = String(d.day || '').split('-');
+                const shortDate = parts.length === 3 ? `${parts[2]}/${parts[1]}` : d.day;
+                const showDate = !compactLabels || idx === 0 || idx === daily.length - 1 || idx % 3 === 0;
+                const titleTip = `${shortDate}: ${fmt(d.views)} lượt xem · ${fmt(d.visitors)} khách`;
+
+                return `
+                  <div class="flex-1 flex flex-col items-center justify-end h-full group min-w-[14px]" title="${cfg.escapeHtml(titleTip)}">
+                    <span class="text-[9px] font-mono text-neutral-500 mb-1 ${d.views > 0 ? 'opacity-80 group-hover:opacity-100 group-hover:text-[#2a4d14] font-semibold' : 'opacity-0'}">
+                      ${d.views > 0 ? d.views : ''}
+                    </span>
+                    <div class="w-full max-w-[26px] flex items-end justify-center gap-0.5 h-32">
+                      <div
+                        class="flex-1 rounded-t-sm transition-all ${d.views > 0 ? 'bg-[#2a4d14] group-hover:bg-[#1f3b0e]' : 'bg-neutral-200'}"
+                        style="height: ${vPct}%"
+                      ></div>
+                      ${
+                        uPct > 0
+                          ? `<div class="w-1.5 sm:w-2 rounded-t-sm bg-[#111111]/85" style="height: ${uPct}%"></div>`
+                          : ''
+                      }
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+          <div class="flex items-center gap-1.5 sm:gap-2 pt-2" style="min-width: ${Math.max(280, daily.length * 22)}px">
+            ${daily
+              .map((d, idx) => {
+                const parts = String(d.day || '').split('-');
+                const shortDate = parts.length === 3 ? `${parts[2]}/${parts[1]}` : d.day;
+                const showDate = !compactLabels || idx === 0 || idx === daily.length - 1 || idx % 3 === 0;
+                return `<div class="flex-1 text-center text-[9px] font-mono text-neutral-400 truncate">${showDate ? shortDate : ''}</div>`;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // 2. Breakdown by page
+    const pageNames = {
+      home: 'Trang chủ',
+      'tour-detail': 'Chi tiết cung đường',
+      gallery: 'Su Photo (Kho ảnh)',
+    };
+    const byPageEl = document.getElementById('analytics-by-page');
+    if (byPageEl) {
+      const rows = data.byPage || [];
+      const totalPageViews = Math.max(1, rows.reduce((acc, r) => acc + (r.views || 0), 0));
+      if (!rows.length) {
+        byPageEl.innerHTML = '<p class="text-xs italic text-neutral-400">Chưa có dữ liệu truy cập trong 30 ngày qua.</p>';
+      } else {
+        byPageEl.innerHTML = rows
+          .map((r) => {
+            const pct = Math.round(((r.views || 0) / totalPageViews) * 100);
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium text-[#111111]">${cfg.escapeHtml(pageNames[r.page_key] || r.page_key)}</span>
+                  <span class="font-mono text-neutral-600">${fmt(r.views)} <span class="text-neutral-400">(${pct}%)</span></span>
+                </div>
+                <div class="h-1.5 rounded-full bg-neutral-100 overflow-hidden">
+                  <div class="h-full rounded-full bg-[#2a4d14]" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    // 3. Top Tours
+    const topToursEl = document.getElementById('analytics-top-tours');
+    if (topToursEl) {
+      const tours = data.topTours || [];
+      if (!tours.length) {
+        topToursEl.innerHTML = '<p class="text-xs italic text-neutral-400">Chưa có lượt xem trang chi tiết cung đường nào.</p>';
+      } else {
+        topToursEl.innerHTML = tours
+          .map(
+            (t, idx) => `
+              <div class="flex items-center justify-between gap-3 py-1.5 border-b border-neutral-100 last:border-b-0 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-full bg-[#f4f7f1] text-[#2a4d14] font-mono text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <a href="${cfg.escapeHtml(t.path || '#')}" target="_blank" rel="noopener noreferrer" class="font-medium text-[#111111] hover:text-[#2a4d14] truncate">
+                    ${cfg.escapeHtml(t.title)}
+                  </a>
+                </div>
+                <span class="font-mono text-neutral-600 shrink-0">${fmt(t.views)} xem</span>
+              </div>
+            `
+          )
+          .join('');
+      }
+    }
+
+    // 4. Devices
+    const devicesEl = document.getElementById('analytics-devices');
+    if (devicesEl) {
+      const devs = data.devices || [];
+      const devTotal = Math.max(1, devs.reduce((acc, d) => acc + (d.views || 0), 0));
+      if (!devs.length) {
+        devicesEl.innerHTML = '<p class="text-xs italic text-neutral-400">Chưa có dữ liệu thiết bị.</p>';
+      } else {
+        devicesEl.innerHTML = devs
+          .map((d) => {
+            const pct = Math.round(((d.views || 0) / devTotal) * 100);
+            const label = d.device === 'mobile' ? 'Điện thoại (Mobile)' : 'Máy tính (Desktop)';
+            return `
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-medium text-[#111111]">${label}</span>
+                  <span class="font-mono text-neutral-600">${fmt(d.views)} (${pct}%)</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-neutral-100 overflow-hidden">
+                  <div class="h-full rounded-full bg-[#111111]" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    // 5. Referrers
+    const refEl = document.getElementById('analytics-referrers');
+    if (refEl) {
+      const refs = data.referrers || [];
+      if (!refs.length) {
+        refEl.innerHTML = '<p class="text-xs italic text-neutral-400">Chưa có dữ liệu nguồn truy cập.</p>';
+      } else {
+        refEl.innerHTML = refs
+          .map(
+            (r) => `
+              <div class="flex items-center justify-between gap-3 py-1.5 border-b border-neutral-100 last:border-b-0 text-xs">
+                <span class="font-medium text-[#111111] truncate">${cfg.escapeHtml(r.source)}</span>
+                <span class="font-mono text-neutral-600 shrink-0">${fmt(r.views)} lượt</span>
+              </div>
+            `
+          )
+          .join('');
+      }
+    }
   }
 })();

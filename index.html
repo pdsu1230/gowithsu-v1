@@ -45,17 +45,19 @@
         <nav class="hidden md:flex items-center gap-8 text-sm text-neutral-700">
           <a href="#tours" class="hover:text-[#2a4d14] transition-colors">Cung đường</a>
           <a href="#schedules" class="hover:text-[#2a4d14] transition-colors">Lịch khởi hành</a>
-          <a href="gallery.html" class="hover:text-[#2a4d14] transition-colors">Kho ảnh chuyến đi</a>
         </nav>
 
         <div class="flex items-center gap-2">
-          <button
-            type="button"
-            id="nav-zalo-btn"
-            class="px-4 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs sm:text-sm font-medium tracking-wide transition-colors"
+          <a
+            href="gallery.html"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs sm:text-sm font-medium tracking-wide transition-colors"
           >
-            Tư vấn Zalo
-          </button>
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <circle cx="12" cy="13" r="3"/>
+            </svg>
+            <span>Su Photo</span>
+          </a>
 
           <button
             type="button"
@@ -74,7 +76,6 @@
       <div id="mobile-menu" class="hidden md:hidden pb-4 pt-2 border-t border-neutral-200 space-y-1 text-sm">
         <a href="#tours" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Cung đường</a>
         <a href="#schedules" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Lịch khởi hành</a>
-        <a href="gallery.html" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Kho ảnh chuyến đi</a>
         <a href="#consultation" class="block px-3 py-2 rounded-lg text-neutral-800 hover:bg-[#f4f7f1]">Để lại SĐT tư vấn</a>
       </div>
     </div>
@@ -137,7 +138,7 @@
             <span class="opacity-40">·</span>
             <span><strong id="stat-schedules-count" class="text-white">—</strong> đợt khởi hành</span>
             <span class="opacity-40">·</span>
-            <a href="gallery.html" class="underline underline-offset-4 hover:text-white">Kho ảnh chuyến đi →</a>
+            <a href="gallery.html" class="underline underline-offset-4 hover:text-white">Su Photo →</a>
           </div>
         </div>
       </div>
@@ -195,7 +196,7 @@
         <div class="mb-8">
           <p class="text-xs uppercase tracking-[0.2em] text-[#2a4d14] mb-1">Kế hoạch sắp tới</p>
           <h2 class="text-2xl sm:text-3xl font-bold text-[#111111] tracking-tight">Lịch khởi hành</h2>
-          <p class="mt-1.5 text-sm text-neutral-500">Chọn đợt phù hợp và nhắn trực tiếp qua Zalo để nhận thông tin chi tiết.</p>
+          <p class="mt-1.5 text-sm text-neutral-500">Chọn đợt phù hợp để xem chi tiết hành trình hoặc hỏi lịch giữ chỗ.</p>
         </div>
 
         <div id="schedules-container" class="rounded-xl border border-neutral-200 overflow-hidden bg-white">
@@ -220,20 +221,17 @@
               <p class="text-sm text-neutral-600 leading-relaxed">
                 Nhắn tin Zalo hoặc để lại số điện thoại để đội ngũ GO WITH SU gửi lịch trình chi tiết, danh sách đồ dùng cần chuẩn bị và lịch ghép đoàn gần nhất.
               </p>
-              <div class="pt-2 flex flex-wrap gap-3">
+              <div class="pt-2">
                 <button
                   type="button"
                   id="cta-zalo-btn"
-                  class="px-5 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white font-medium text-sm transition-colors"
+                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white font-medium text-sm transition-colors"
                 >
-                  Chat Zalo ngay
+                  <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                  </svg>
+                  <span>Chat Zalo ngay</span>
                 </button>
-                <a
-                  href="gallery.html"
-                  class="px-5 py-2.5 rounded-lg border border-neutral-300 hover:border-[#111111] text-[#111111] font-medium text-sm transition-colors"
-                >
-                  Xem Kho ảnh
-                </a>
               </div>
             </div>
 
@@ -346,6 +344,20 @@
       </div>
     </div>
   </footer>
+
+  <!-- Minimalist Floating Zalo Pill (1 sleek entry point from anywhere on Home) -->
+  <button
+    type="button"
+    id="floating-zalo-btn"
+    aria-label="Nhắn Zalo tư vấn nhanh"
+    title="Nhắn Zalo tư vấn nhanh"
+    class="fixed right-4 bottom-20 md:bottom-6 z-40 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs sm:text-sm font-medium shadow-lg shadow-black/15 border border-white/15 transition-all hover:scale-[1.03] active:scale-95"
+  >
+    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+    </svg>
+    <span>Zalo</span>
+  </button>
 
   <!-- Mobile Bottom Navigation: Trang chủ · Trekking · Hiking · Phượt -->
   <nav id="mobile-bottom-nav" aria-label="Điều hướng di động" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-neutral-200">

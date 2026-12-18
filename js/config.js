@@ -475,6 +475,61 @@
     });
   }
 
+  /**
+   * Lightweight, privacy-friendly page view tracker -> Cloudflare Pages Function (/api/visit)
+   */
+  function trackPageView(pageKey, label = '') {
+    try {
+      const host = window.location.hostname || '';
+      if (!host || host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:') {
+        return;
+      }
+
+      const path = `${window.location.pathname || '/'}${window.location.search || ''}`.slice(0, 180);
+      const dedupKey = `gowithsu_pv_${pageKey}_${path}`;
+      const lastTs = Number(sessionStorage.getItem(dedupKey) || 0);
+      if (lastTs && Date.now() - lastTs < 3 * 60 * 1000) {
+        return;
+      }
+      sessionStorage.setItem(dedupKey, String(Date.now()));
+
+      let visitorId = '';
+      try {
+        visitorId = localStorage.getItem('gowithsu_vid_v1') || '';
+        if (!visitorId) {
+          visitorId =
+            (window.crypto && typeof window.crypto.randomUUID === 'function'
+              ? window.crypto.randomUUID()
+              : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+          localStorage.setItem('gowithsu_vid_v1', visitorId);
+        }
+      } catch (err) {
+        visitorId = '';
+      }
+
+      const device =
+        window.innerWidth < 768 || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '')
+          ? 'mobile'
+          : 'desktop';
+
+      fetch('/api/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          page_key: pageKey,
+          path,
+          label: String(label || '').slice(0, 120),
+          visitor_id: visitorId,
+          device,
+          referrer: document.referrer || '',
+        }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch (err) {
+      // Never block or error page execution
+    }
+  }
+
   global.GoWithSu = {
     GAS_API_URL,
     CACHE_KEY,
@@ -505,5 +560,6 @@
     slugify,
     applySiteConfig,
     initMobileNav,
+    trackPageView,
   };
 })(window);

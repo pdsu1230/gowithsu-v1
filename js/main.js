@@ -37,6 +37,7 @@
     }
 
     cfg.initMobileNav();
+    cfg.trackPageView('home', 'Trang chủ');
     renderFilterControls();
     syncMobileBottomNav();
     bindEvents();
@@ -104,18 +105,16 @@
   }
 
   function bindEvents() {
-    // Navbar & Banner Zalo CTAs
-    ['nav-zalo-btn', 'cta-zalo-btn'].forEach((id) => {
-      const btn = document.getElementById(id);
-      if (!btn) return;
-      btn.addEventListener('click', () => {
-        cfg.openZaloConsultation({
-          phone: state.config.zalo_phone,
-          oaLink: state.config.zalo_oa_link,
-          message: `Chào ${state.config.site_title || 'admin'}, mình muốn được tư vấn cung đường trekking & lịch khởi hành sắp tới!`,
-        });
+    // Consultation Zalo CTA & Floating Zalo Pill
+    const openGeneralZalo = () => {
+      cfg.openZaloConsultation({
+        phone: state.config.zalo_phone,
+        oaLink: state.config.zalo_oa_link,
+        message: `Chào ${state.config.site_title || 'admin'}, mình muốn được tư vấn cung đường trekking & lịch khởi hành sắp tới!`,
       });
-    });
+    };
+    document.getElementById('cta-zalo-btn')?.addEventListener('click', openGeneralZalo);
+    document.getElementById('floating-zalo-btn')?.addEventListener('click', openGeneralZalo);
 
     // Hero Search Form
     const searchForm = document.getElementById('hero-search-form');
@@ -343,9 +342,6 @@
         const thumbUrl = cfg.getDriveImageUrl(tour.thumbnail_id, 'w600', 'tour');
         const detailHref = `tour-detail.html?slug=${encodeURIComponent(tour.slug || tour.tour_id)}`;
         const difficulty = Math.max(1, Math.min(5, Number(tour.difficulty) || 1));
-        const prefill =
-          tour.zalo_prefill ||
-          `Chào admin, mình muốn nhận tư vấn chi tiết cung đường ${tour.title}!`;
 
         return `
           <article class="tour-card bg-white rounded-xl border border-neutral-200 overflow-hidden flex flex-col">
@@ -383,38 +379,21 @@
                 <span>${cfg.escapeHtml(tour.duration || '—')}</span>
               </div>
 
-              <!-- Actions (No prices displayed!) -->
-              <div class="mt-5 pt-4 border-t border-neutral-100 flex items-center gap-2 mt-auto">
+              <!-- Clean Minimalist Detail Link (No repetitive Zalo buttons on cards) -->
+              <div class="mt-5 pt-3.5 border-t border-neutral-100 mt-auto">
                 <a
                   href="${detailHref}"
-                  class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-lg border border-neutral-300 hover:border-[#111111] text-[#111111] text-xs sm:text-sm font-medium transition-colors"
+                  class="group/link w-full inline-flex items-center justify-between text-xs sm:text-sm font-medium text-[#111111] hover:text-[#2a4d14] transition-colors"
                 >
-                  Xem chi tiết
+                  <span>Xem chi tiết hành trình</span>
+                  <span class="text-[#2a4d14] transition-transform group-hover/link:translate-x-1" aria-hidden="true">→</span>
                 </a>
-                <button
-                  type="button"
-                  data-zalo-prefill="${cfg.escapeHtml(prefill)}"
-                  class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs sm:text-sm font-medium transition-colors"
-                >
-                  Tư vấn Zalo
-                </button>
               </div>
             </div>
           </article>
         `;
       })
       .join('');
-
-    // Bind Zalo buttons on tour cards
-    grid.querySelectorAll('button[data-zalo-prefill]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        cfg.openZaloConsultation({
-          phone: state.config.zalo_phone,
-          oaLink: state.config.zalo_oa_link,
-          message: btn.dataset.zaloPrefill,
-        });
-      });
-    });
   }
 
   function renderSchedules() {
@@ -485,9 +464,10 @@
               <button
                 type="button"
                 data-schedule-msg="${cfg.escapeHtml(msg)}"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-medium transition-colors"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-[#2a4d14] hover:text-[#1f3b0e] hover:underline underline-offset-4 transition-colors"
               >
-                Hỏi lịch này qua Zalo
+                <span>Hỏi lịch này</span>
+                <span aria-hidden="true">→</span>
               </button>
             </td>
           </tr>
@@ -524,13 +504,19 @@
               <span>${cfg.escapeHtml(startStr)} → ${cfg.escapeHtml(endStr)}</span>
             </div>
             ${sch.note ? `<p class="text-xs italic text-neutral-500">${cfg.escapeHtml(sch.note)}</p>` : ''}
-            <button
-              type="button"
-              data-schedule-msg="${cfg.escapeHtml(msg)}"
-              class="w-full py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-medium transition-colors"
-            >
-              Hỏi lịch này qua Zalo
-            </button>
+            <div class="pt-1 flex items-center justify-between gap-3 border-t border-neutral-100">
+              <a href="${detailHref}" class="text-xs text-neutral-600 hover:text-[#111111]">
+                Xem cung đường
+              </a>
+              <button
+                type="button"
+                data-schedule-msg="${cfg.escapeHtml(msg)}"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-[#2a4d14] hover:underline underline-offset-4"
+              >
+                <span>Hỏi lịch này</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
           </div>
         `;
       })
