@@ -16,12 +16,19 @@ function getVietnamDateStr(offsetDays = 0) {
   return new Date(vnNow).toISOString().slice(0, 10);
 }
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Admin-Token, Authorization',
+};
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
+      ...CORS_HEADERS,
     },
   });
 }
@@ -232,5 +239,5 @@ export async function onRequestGet(context) {
 }
 
 export async function onRequestOptions() {
-  return new Response(null, { status: 204 });
+  return new Response(null, { status: 204, headers: CORS_HEADERS });
 }

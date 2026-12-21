@@ -19,8 +19,23 @@
     albumSearch: '',
     pendingAlbum: null,
     currentAlbum: null,
+    currentPin: '',
     photos: [], // normalized array of { id, name }
     favorites: new Set(),
+    faceIndex: {
+      loaded: false,
+      people: [], // [{ cluster_id, label, avatar_data, photo_count, photo_ids }]
+      faces: [], // [{ photo_id, cluster_id, descriptor, score }]
+    },
+    faceFilter: {
+      mode: 'none', // 'none' | 'person' | 'selfie'
+      clusterId: '',
+      photoIdSet: null, // Set<string>
+      distanceMap: null, // Map<photo_id, distance>
+      selfieDescriptor: null,
+      selfieAvatar: '',
+      threshold: 0.52,
+    },
     photoEdits: {}, // photoId -> saved non-destructive Studio state
     editedPreviews: {}, // photoId -> ObjectURL of edited 600px JPEG preview
     hydrateToken: 0,
@@ -153,12 +168,25 @@
     document.getElementById('back-to-albums-btn')?.addEventListener('click', () => {
       state.hydrateToken++;
       revokeAllEditedPreviews();
+      resetFaceIndexState();
       document.getElementById('viewer-screen')?.classList.add('hidden');
       document.getElementById('albums-screen')?.classList.remove('hidden');
       state.currentAlbum = null;
+      state.currentPin = '';
       state.photos = [];
       state.photoEdits = {};
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Face search & selfie match events
+    document.getElementById('face-clear-filter-btn')?.addEventListener('click', clearFaceFilter);
+    document.getElementById('face-selfie-input')?.addEventListener('change', handleSelfieSearchUpload);
+    document.querySelectorAll('#face-selfie-sensitivity [data-face-thresh]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const thresh = Number(btn.dataset.faceThresh) || 0.52;
+        state.faceFilter.threshold = thresh;
+        applySelfieMatchThreshold();
+      });
     });
 
     document.getElementById('view-all-btn')?.addEventListener('click', () => {
@@ -455,7 +483,7 @@
       };
 
       closePinModal();
-      openAlbumViewer(unlockedAlbum, normalizedPhotos);
+      openAlbumViewer(unlockedAlbum, normalizedPhotos, pinCode);
       cfg.showToast(`Đã mở khóa album "${unlockedAlbum.album_name}"!`, 'success');
     } catch (err) {
       showPinError(err.message || 'Mã PIN không chính xác. Vui lòng thử lại.');
@@ -838,10 +866,12 @@
     }
   }
 
-  function openAlbumViewer(album, photos) {
+  function openAlbumViewer(album, photos, pinCode = '') {
     state.hydrateToken++;
     revokeAllEditedPreviews();
+    resetFaceIndexState();
     state.currentAlbum = album;
+    state.currentPin = pinCode;
     state.photos = photos;
     state.viewMode = 'all';
     state.activeFilterId = 'original';
@@ -859,18 +889,308 @@
     updateCounters();
     renderPhotosGrid();
     hydrateSavedEditPreviews(album.album_id);
+    loadAlbumFacesIndex(album.album_id, pinCode);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* =========================================================================
+     GOOGLE PHOTOS-STYLE FACE SEARCH (PEOPLE STRIP + LOCAL SELFIE MATCH)
+     ========================================================================= */
+  function resetFaceIndexState() {
+    state.faceIndex = { loaded: false, people: [], faces: [] };
+    state.faceFilter = {
+      mode: 'none',
+      clusterId: '',
+      photoIdSet: null,
+      distanceMap: null,
+      selfieDescriptor: null,
+      selfieAvatar: '',
+      threshold: 0.52,
+    };
+    document.getElementById('face-search-bar')?.classList.add('hidden');
+    document.getElementById('face-selfie-status-bar')?.classList.add('hidden');
+    document.getElementById('face-clear-filter-btn')?.classList.add('hidden');
+    const strip = document.getElementById('face-people-strip');
+    if (strip) strip.innerHTML = '';
+  }
+
+  async function loadAlbumFacesIndex(albumId, pinCode) {
+    if (!albumId || !pinCode) return;
+    try {
+      const resp = await fetch(cfg.getPagesApiUrl('/api/faces'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'getAlbumFaces',
+          album_id: albumId,
+          pin_code: pinCode,
+        }),
+        cache: 'no-store',
+      });
+      const contentType = resp.headers.get('content-type') || '';
+      if (!resp.ok || !contentType.includes('application/json')) return;
+      const payload = await resp.json();
+      if (payload.status !== 'success' || !payload.data) return;
+      if (!state.currentAlbum || state.currentAlbum.album_id !== albumId) return;
+
+      state.faceIndex = {
+        loaded: true,
+        people: payload.data.people || [],
+        faces: payload.data.faces || [],
+      };
+      renderFacePeopleStrip();
+    } catch (err) {
+      // Silently ignore when running locally or if album has no face index yet
+    }
+  }
+
+  function renderFacePeopleStrip() {
+    const bar = document.getElementById('face-search-bar');
+    const strip = document.getElementById('face-people-strip');
+    const totalEl = document.getElementById('face-people-total');
+    const clearBtn = document.getElementById('face-clear-filter-btn');
+    if (!bar || !strip) return;
+
+    const people = state.faceIndex.people || [];
+    if (!people.length) {
+      bar.classList.add('hidden');
+      return;
+    }
+
+    bar.classList.remove('hidden');
+    if (totalEl) totalEl.textContent = `(${people.length} thành viên)`;
+    clearBtn?.classList.toggle('hidden', state.faceFilter.mode === 'none');
+
+    const isAllActive = state.faceFilter.mode === 'none';
+
+    const allButtonHtml = `
+      <button
+        type="button"
+        data-face-person="ALL"
+        class="shrink-0 w-16 sm:w-[70px] flex flex-col items-center gap-1.5 group focus:outline-none"
+      >
+        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border transition-all ${
+          isAllActive
+            ? 'bg-[#2a4d14] text-white border-[#2a4d14] ring-2 ring-[#2a4d14] ring-offset-2'
+            : 'bg-[#faf9f6] text-neutral-600 border-neutral-300 group-hover:border-[#2a4d14]'
+        }">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </div>
+        <span class="text-[10px] leading-tight truncate w-full text-center ${
+          isAllActive ? 'font-bold text-[#2a4d14]' : 'text-neutral-600'
+        }">Tất cả</span>
+      </button>
+    `;
+
+    const peopleHtml = people
+      .map((p) => {
+        const active =
+          state.faceFilter.mode === 'person' && state.faceFilter.clusterId === p.cluster_id;
+        const caption = p.label || `${p.photo_count} ảnh`;
+        return `
+          <button
+            type="button"
+            data-face-person="${cfg.escapeHtml(p.cluster_id)}"
+            title="${cfg.escapeHtml(p.label ? `${p.label} (${p.photo_count} ảnh)` : `${p.photo_count} ảnh`)}"
+            class="shrink-0 w-16 sm:w-[70px] flex flex-col items-center gap-1.5 group focus:outline-none"
+          >
+            <div class="relative">
+              <img
+                src="${p.avatar_data || cfg.FALLBACK_IMAGES.album}"
+                alt="${cfg.escapeHtml(caption)}"
+                class="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover bg-neutral-200 transition-all ${
+                  active
+                    ? 'ring-2 ring-[#2a4d14] ring-offset-2 scale-[1.03]'
+                    : 'border border-neutral-200 group-hover:ring-2 group-hover:ring-[#2a4d14]/40'
+                }"
+              />
+              <span class="absolute -bottom-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full ${
+                active ? 'bg-[#2a4d14] text-white' : 'bg-[#111111]/85 text-white'
+              } text-[9px] font-bold flex items-center justify-center leading-none shadow-sm">
+                ${p.photo_count}
+              </span>
+            </div>
+            <span class="text-[10px] leading-tight truncate w-full text-center ${
+              active ? 'font-bold text-[#2a4d14]' : 'text-neutral-600'
+            }">${cfg.escapeHtml(caption)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    strip.innerHTML = allButtonHtml + peopleHtml;
+
+    strip.querySelectorAll('[data-face-person]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.facePerson;
+        if (cid === 'ALL' || (state.faceFilter.mode === 'person' && state.faceFilter.clusterId === cid)) {
+          clearFaceFilter();
+          return;
+        }
+        const person = people.find((x) => x.cluster_id === cid);
+        if (!person) return;
+        state.faceFilter = {
+          ...state.faceFilter,
+          mode: 'person',
+          clusterId: cid,
+          photoIdSet: new Set((person.photo_ids || []).map(String)),
+          distanceMap: null,
+        };
+        document.getElementById('face-selfie-status-bar')?.classList.add('hidden');
+        renderFacePeopleStrip();
+        updateCounters();
+        renderPhotosGrid();
+      });
+    });
+  }
+
+  function clearFaceFilter() {
+    state.faceFilter.mode = 'none';
+    state.faceFilter.clusterId = '';
+    state.faceFilter.photoIdSet = null;
+    state.faceFilter.distanceMap = null;
+    document.getElementById('face-selfie-status-bar')?.classList.add('hidden');
+    renderFacePeopleStrip();
+    updateCounters();
+    renderPhotosGrid();
+  }
+
+  function updateSelfieSensitivityButtons() {
+    document.querySelectorAll('#face-selfie-sensitivity [data-face-thresh]').forEach((btn) => {
+      const active = Math.abs(Number(btn.dataset.faceThresh) - state.faceFilter.threshold) < 0.005;
+      btn.className = active
+        ? 'px-2 py-1 rounded bg-[#2a4d14] text-white font-medium'
+        : 'px-2 py-1 rounded border border-neutral-200 text-neutral-600 hover:border-[#2a4d14]';
+    });
+  }
+
+  function applySelfieMatchThreshold() {
+    const engine = window.SuFaceEngine;
+    if (!engine || !state.faceFilter.selfieDescriptor) return;
+
+    const matches = engine.matchDescriptorAgainstFaces(
+      state.faceFilter.selfieDescriptor,
+      state.faceIndex.faces,
+      state.faceFilter.threshold
+    );
+
+    const idSet = new Set();
+    const distMap = new Map();
+    matches.forEach((m) => {
+      const pid = String(m.photo_id);
+      idSet.add(pid);
+      distMap.set(pid, m.distance);
+    });
+
+    state.faceFilter.mode = 'selfie';
+    state.faceFilter.clusterId = '';
+    state.faceFilter.photoIdSet = idSet;
+    state.faceFilter.distanceMap = distMap;
+
+    const statusText = document.getElementById('face-selfie-status-text');
+    const sensBox = document.getElementById('face-selfie-sensitivity');
+    if (statusText) {
+      statusText.textContent =
+        matches.length > 0
+          ? `Tìm thấy ${matches.length} ảnh khớp khuôn mặt của bạn (xếp theo độ giống giảm dần)`
+          : 'Chưa thấy ảnh khớp ở mức này — bạn thử chuyển độ khớp sang "Rộng" nhé.';
+    }
+    if (sensBox) {
+      sensBox.classList.remove('hidden');
+      sensBox.classList.add('flex');
+    }
+
+    updateSelfieSensitivityButtons();
+    renderFacePeopleStrip();
+    updateCounters();
+    renderPhotosGrid();
+  }
+
+  async function handleSelfieSearchUpload(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const engine = window.SuFaceEngine;
+    if (!engine) {
+      cfg.showToast('Không thể khởi chạy bộ nhận diện khuôn mặt.', 'error');
+      return;
+    }
+
+    const statusBar = document.getElementById('face-selfie-status-bar');
+    const statusText = document.getElementById('face-selfie-status-text');
+    const avatarEl = document.getElementById('face-selfie-avatar');
+    const sensBox = document.getElementById('face-selfie-sensitivity');
+
+    statusBar?.classList.remove('hidden');
+    sensBox?.classList.add('hidden');
+    avatarEl?.classList.add('hidden');
+    if (statusText) statusText.textContent = 'Đang đọc ảnh của bạn...';
+
+    const objUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Không thể đọc định dạng ảnh này.'));
+        el.src = objUrl;
+      });
+
+      const primaryFace = await engine.detectPrimaryFaceInImage(img, (msg) => {
+        if (statusText) statusText.textContent = msg;
+      });
+
+      if (!primaryFace) {
+        if (statusText) {
+          statusText.textContent = 'Không tìm thấy khuôn mặt rõ ràng trong ảnh vừa chọn. Hãy thử ảnh chính diện đủ sáng.';
+        }
+        cfg.showToast('Không nhận diện được khuôn mặt trong ảnh vừa chọn.', 'info', 3500);
+        return;
+      }
+
+      state.faceFilter.selfieDescriptor = primaryFace.descriptor;
+      state.faceFilter.selfieAvatar = primaryFace.avatar_data || '';
+      state.faceFilter.threshold = 0.52;
+
+      if (avatarEl && primaryFace.avatar_data) {
+        avatarEl.src = primaryFace.avatar_data;
+        avatarEl.classList.remove('hidden');
+      }
+
+      applySelfieMatchThreshold();
+    } catch (err) {
+      if (statusText) statusText.textContent = err.message || 'Lỗi khi phân tích ảnh.';
+      cfg.showToast(err.message || 'Không thể phân tích ảnh khuôn mặt.', 'error');
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
   }
 
   function getActiveFilter() {
     return cfg.PHOTO_FILTERS[0];
   }
 
-  function getVisiblePhotos() {
-    if (state.viewMode === 'fav') {
-      return state.photos.filter((p) => state.favorites.has(String(p.id)));
+  function getFaceFilteredPhotos() {
+    if (state.faceFilter.mode === 'none' || !state.faceFilter.photoIdSet) {
+      return state.photos;
     }
-    return state.photos;
+    const matched = state.photos.filter((p) => state.faceFilter.photoIdSet.has(String(p.id)));
+    if (state.faceFilter.mode === 'selfie' && state.faceFilter.distanceMap) {
+      const dm = state.faceFilter.distanceMap;
+      matched.sort((a, b) => (dm.get(String(a.id)) ?? 99) - (dm.get(String(b.id)) ?? 99));
+    }
+    return matched;
+  }
+
+  function getVisiblePhotos() {
+    const base = getFaceFilteredPhotos();
+    if (state.viewMode === 'fav') {
+      return base.filter((p) => state.favorites.has(String(p.id)));
+    }
+    return base;
   }
 
   function updateCounters() {
@@ -879,17 +1199,22 @@
     const zipLabel = document.getElementById('download-zip-label');
     const zipBtn = document.getElementById('download-zip-btn');
 
-    const total = state.photos.length;
-    const favCount = state.photos.filter((p) => state.favorites.has(String(p.id))).length;
+    const scopedPhotos = getFaceFilteredPhotos();
+    const isFaceFiltered = state.faceFilter.mode !== 'none';
+    const total = scopedPhotos.length;
+    const favCount = scopedPhotos.filter((p) => state.favorites.has(String(p.id))).length;
 
     if (allEl) allEl.textContent = String(total);
     if (favEl) favEl.textContent = String(favCount);
 
     if (zipLabel) {
-      zipLabel.textContent =
-        favCount > 0
-          ? `Tải ${favCount} ảnh yêu thích (.ZIP)`
-          : `Tải tất cả (${total}) ảnh (.ZIP)`;
+      if (favCount > 0) {
+        zipLabel.textContent = `Tải ${favCount} ảnh yêu thích (.ZIP)`;
+      } else if (isFaceFiltered) {
+        zipLabel.textContent = `Tải ${total} ảnh đã lọc (.ZIP)`;
+      } else {
+        zipLabel.textContent = `Tải tất cả (${total}) ảnh (.ZIP)`;
+      }
     }
     if (zipBtn) {
       zipBtn.disabled = total === 0 || state.isZipping;
@@ -926,6 +1251,9 @@
       if (state.viewMode === 'fav') {
         if (emptyTitle) emptyTitle.textContent = 'Bạn chưa thả tim ảnh nào';
         if (emptyDesc) emptyDesc.textContent = 'Bấm biểu tượng trái tim trên ảnh để chọn những khoảnh khắc yêu thích rồi tải về cùng lúc (.ZIP).';
+      } else if (state.faceFilter.mode !== 'none') {
+        if (emptyTitle) emptyTitle.textContent = 'Không có ảnh nào khớp khuôn mặt này';
+        if (emptyDesc) emptyDesc.textContent = 'Hãy thử chọn độ khớp "Rộng" hoặc bấm "Bỏ lọc" để xem toàn bộ album.';
       } else {
         if (emptyTitle) emptyTitle.textContent = 'Thư mục Drive chưa có ảnh nào';
         if (emptyDesc) emptyDesc.textContent = 'Đội ngũ đang tải ảnh lên thư mục Google Drive của đoàn. Bạn vui lòng quay lại sau nhé!';
@@ -2505,8 +2833,10 @@
       return;
     }
 
-    const favPhotos = state.photos.filter((p) => state.favorites.has(String(p.id)));
-    const targets = favPhotos.length > 0 ? favPhotos : state.photos;
+    const scopedPhotos = getFaceFilteredPhotos();
+    const favPhotos = scopedPhotos.filter((p) => state.favorites.has(String(p.id)));
+    const targets = favPhotos.length > 0 ? favPhotos : scopedPhotos;
+    if (!targets.length) return;
 
     if (favPhotos.length === 0 && targets.length > 30) {
       const proceed = window.confirm(

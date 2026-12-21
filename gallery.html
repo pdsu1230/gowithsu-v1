@@ -183,6 +183,63 @@
       </div>
 
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Google Photos-style Face Search Bar (Shown automatically when album is face-indexed) -->
+        <section id="face-search-bar" class="hidden mb-6 bg-white rounded-xl border border-neutral-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <svg class="w-4 h-4 text-[#2a4d14] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <circle cx="12" cy="8" r="4"/><path stroke-linecap="round" d="M6 20v-1a6 6 0 0112 0v1"/>
+              </svg>
+              <h2 class="text-xs sm:text-sm font-bold text-[#111111]">Tìm theo khuôn mặt</h2>
+              <span id="face-people-total" class="text-[11px] italic text-neutral-500"></span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="face-clear-filter-btn"
+                class="hidden px-2.5 py-1.5 rounded-lg border border-neutral-200 hover:border-[#111111] text-[11px] font-medium text-neutral-700 transition-colors"
+              >
+                Bỏ lọc
+              </button>
+              <label
+                for="face-selfie-input"
+                id="face-selfie-btn"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f4f7f1] hover:bg-[#e7efe0] border border-[#2a4d14]/20 text-[#2a4d14] text-xs font-semibold cursor-pointer transition-colors"
+                title="Chọn 1 ảnh chân dung hoặc chụp selfie để tìm ảnh có mặt bạn"
+              >
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                  <circle cx="12" cy="13" r="3"/>
+                </svg>
+                <span>Tìm bằng ảnh</span>
+                <input id="face-selfie-input" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Horizontal Circular People Avatars Strip -->
+          <div id="face-people-strip" class="flex flex-nowrap overflow-x-auto no-scrollbar items-start gap-3 py-1"></div>
+
+          <!-- Selfie Match Status & Sensitivity Bar -->
+          <div id="face-selfie-status-bar" class="hidden pt-2.5 border-t border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img id="face-selfie-avatar" src="" alt="" class="hidden w-9 h-9 rounded-full object-cover border border-[#2a4d14] shrink-0" />
+              <div class="min-w-0">
+                <p id="face-selfie-status-text" class="font-semibold text-[#111111] truncate"></p>
+                <p class="text-[10px] italic text-neutral-400">Ảnh chỉ xử lý ngay trên thiết bị của bạn, không tải lên máy chủ.</p>
+              </div>
+            </div>
+
+            <div id="face-selfie-sensitivity" class="hidden items-center gap-1 shrink-0 text-[11px]">
+              <span class="text-neutral-500 mr-1">Độ khớp:</span>
+              <button type="button" data-face-thresh="0.45" class="px-2 py-1 rounded border border-neutral-200 text-neutral-600">Chặt</button>
+              <button type="button" data-face-thresh="0.52" class="px-2 py-1 rounded bg-[#2a4d14] text-white font-medium">Vừa</button>
+              <button type="button" data-face-thresh="0.58" class="px-2 py-1 rounded border border-neutral-200 text-neutral-600">Rộng</button>
+            </div>
+          </div>
+        </section>
+
         <div id="photos-grid" class="masonry-grid"></div>
         <div id="photos-empty-state" class="hidden py-16 text-center space-y-2 bg-white rounded-xl border border-neutral-200">
           <p class="font-bold text-[#111111] text-sm" id="photos-empty-title">Chưa có ảnh nào</p>
@@ -800,6 +857,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
+  <script src="js/face-engine.js"></script>
   <script src="js/photo-studio.js"></script>
   <script src="js/gallery.js"></script>
 </body>

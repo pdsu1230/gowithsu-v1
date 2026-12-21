@@ -15,6 +15,13 @@
     leadFilter: 'ALL',
     analyticsDays: 14,
     analyticsData: null,
+    faceSummary: {}, // album_id -> { scannedPhotos, totalFaces, peopleCount }
+    faceScan: {
+      album: null,
+      isScanning: false,
+      abortRequested: false,
+      people: [],
+    },
     config: {},
     tours: [],
     schedules: [],
@@ -29,6 +36,7 @@
     bindTourFormEvents();
     bindScheduleFormEvents();
     bindAlbumFormEvents();
+    bindFaceScanEvents();
     bindConfigFormEvents();
     bindAnalyticsEvents();
 
@@ -137,6 +145,7 @@
       renderAlbumsTab();
       populateConfigTab();
       loadAnalyticsData();
+      loadFaceAdminSummary();
     } catch (err) {
       cfg.showToast(err.message || 'Không thể tải dữ liệu quản trị.', 'error');
     } finally {
@@ -1014,12 +1023,24 @@
                   ? `<a href="https://drive.google.com/drive/folders/${encodeURIComponent(alb.drive_folder_id)}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-mono text-[#2a4d14] hover:underline truncate">Drive: ${cfg.escapeHtml(alb.drive_folder_id)}</a>`
                   : '<span class="text-[11px] text-amber-600 font-semibold">Chưa gắn thư mục Drive</span>'
               }
+              ${(() => {
+                const fs = state.faceSummary[String(alb.album_id)];
+                if (fs && fs.scannedPhotos > 0) {
+                  return `<p class="text-[11px] text-[#2a4d14] font-medium">AI khuôn mặt: Đã quét ${fs.scannedPhotos} ảnh · ${fs.peopleCount} người</p>`;
+                }
+                return '<p class="text-[11px] italic text-neutral-400">AI khuôn mặt: Chưa quét</p>';
+              })()}
 
-              <div class="pt-3 mt-auto border-t border-slate-100 flex items-center justify-between">
-                <button type="button" data-edit-album="${cfg.escapeHtml(alb.album_id)}" class="px-3 py-1.5 rounded-lg bg-[#f4f7f1] hover:bg-[#e7efe0] text-[#2a4d14] text-xs font-medium">
-                  Chỉnh sửa
-                </button>
-                <button type="button" data-del-album="${cfg.escapeHtml(alb.album_id)}" class="px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 text-xs font-bold">
+              <div class="pt-3 mt-auto border-t border-slate-100 flex items-center justify-between gap-1.5 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-edit-album="${cfg.escapeHtml(alb.album_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#f4f7f1] hover:bg-[#e7efe0] text-[#2a4d14] text-xs font-medium">
+                    Chỉnh sửa
+                  </button>
+                  <button type="button" data-scan-album="${cfg.escapeHtml(alb.album_id)}" class="px-2.5 py-1.5 rounded-lg bg-[#111111] hover:bg-[#2a4d14] text-white text-xs font-medium transition-colors">
+                    Quét mặt
+                  </button>
+                </div>
+                <button type="button" data-del-album="${cfg.escapeHtml(alb.album_id)}" class="px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 text-xs font-bold">
                   Xóa
                 </button>
               </div>
@@ -1061,6 +1082,13 @@
       btn.addEventListener('click', () => {
         const alb = state.albums.find((a) => String(a.album_id) === btn.dataset.editAlbum);
         if (alb) openAlbumModal(alb);
+      });
+    });
+
+    container.querySelectorAll('[data-scan-album]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const alb = state.albums.find((a) => String(a.album_id) === btn.dataset.scanAlbum);
+        if (alb) openFaceScanModal(alb);
       });
     });
 
@@ -1314,13 +1342,16 @@
     }
 
     try {
-      const resp = await fetch(`/api/stats?days=${encodeURIComponent(state.analyticsDays)}`, {
-        method: 'GET',
-        headers: {
-          'X-Admin-Token': token,
-        },
-        cache: 'no-store',
-      });
+      const resp = await fetch(
+        cfg.getPagesApiUrl(`/api/stats?days=${encodeURIComponent(state.analyticsDays)}`),
+        {
+          method: 'GET',
+          headers: {
+            'X-Admin-Token': token,
+          },
+          cache: 'no-store',
+        }
+      );
 
       const contentType = resp.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
@@ -1533,6 +1564,418 @@
           )
           .join('');
       }
+    }
+  }
+
+  /* =========================================================================
+     AI FACE INDEXING & PEOPLE CLUSTERING (ADMIN -> CLOUDFLARE D1 /api/faces)
+     ========================================================================= */
+  async function callFacesApi(body) {
+    const token = api.getAdminToken();
+    let resp;
+    try {
+      resp = await fetch(cfg.getPagesApiUrl('/api/faces'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Admin-Token': token || '',
+        },
+        body: JSON.stringify(body),
+        cache: 'no-store',
+      });
+    } catch (netErr) {
+      throw new Error(
+        'Không thể kết nối API /api/faces (chưa deploy lên Cloudflare Pages hoặc mất kết nối mạng).'
+      );
+    }
+    const contentType = resp.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('API /api/faces chưa được deploy lên Cloudflare Pages (gowithsu.io.vn).');
+    }
+    const payload = await resp.json();
+    if (!resp.ok || payload.status !== 'success') {
+      throw new Error(payload.message || 'Lỗi kết nối dịch vụ khuôn mặt.');
+    }
+    return payload.data;
+  }
+
+  async function loadFaceAdminSummary() {
+    if (!api.getAdminToken()) return;
+    try {
+      const data = await callFacesApi({ action: 'getAdminSummary' });
+      state.faceSummary = data || {};
+      renderAlbumsTab();
+    } catch (err) {
+      // Silently ignore on local file:// preview
+    }
+  }
+
+  function bindFaceScanEvents() {
+    document.getElementById('fs-close-btn')?.addEventListener('click', () => {
+      if (state.faceScan.isScanning) {
+        state.faceScan.abortRequested = true;
+        cfg.showToast('Đang dừng quét và lưu tiến độ đã xử lý...', 'info');
+        return;
+      }
+      document.getElementById('face-scan-modal')?.classList.add('hidden');
+    });
+
+    document.getElementById('fs-start-btn')?.addEventListener('click', () => {
+      runAlbumFaceScan(false);
+    });
+
+    document.getElementById('fs-rescan-btn')?.addEventListener('click', () => {
+      if (!window.confirm('Xóa toàn bộ chỉ mục khuôn mặt cũ của album này và quét lại từ đầu?')) return;
+      runAlbumFaceScan(true);
+    });
+
+    document.getElementById('fs-stop-btn')?.addEventListener('click', () => {
+      state.faceScan.abortRequested = true;
+      const statusEl = document.getElementById('fs-status-text');
+      if (statusEl) statusEl.textContent = 'Đang dừng và lưu các ảnh đã quét...';
+    });
+  }
+
+  async function openFaceScanModal(album) {
+    state.faceScan.album = album;
+    state.faceScan.isScanning = false;
+    state.faceScan.abortRequested = false;
+    state.faceScan.people = [];
+
+    const modal = document.getElementById('face-scan-modal');
+    const titleEl = document.getElementById('fs-album-title');
+    const summaryEl = document.getElementById('fs-summary-text');
+    const progBox = document.getElementById('fs-progress-box');
+    const gridEl = document.getElementById('fs-people-grid');
+
+    if (titleEl) titleEl.textContent = album.album_name || album.album_id;
+    if (summaryEl) summaryEl.textContent = 'Đang tải thông tin khuôn mặt đã lưu...';
+    progBox?.classList.add('hidden');
+    if (gridEl) gridEl.innerHTML = '';
+    setFaceScanBusy(false);
+
+    modal?.classList.remove('hidden');
+
+    try {
+      const existing = await callFacesApi({
+        action: 'getAdminAlbumData',
+        album_id: album.album_id,
+      });
+      state.faceScan.people = existing.people || [];
+      const scannedCount = (existing.scannedPhotoIds || []).length;
+      const faceCount = (existing.faces || []).length;
+      const peopleCount = state.faceScan.people.length;
+
+      if (summaryEl) {
+        summaryEl.textContent =
+          scannedCount > 0
+            ? `Đã quét ${scannedCount} ảnh · ${faceCount} khuôn mặt · ${peopleCount} thành viên`
+            : 'Album này chưa được quét khuôn mặt. Bấm "Quét ảnh mới" để bắt đầu.';
+      }
+      renderFaceScanPeopleGrid(album.album_id, state.faceScan.people);
+    } catch (err) {
+      if (summaryEl) summaryEl.textContent = err.message || 'Không thể tải dữ liệu khuôn mặt.';
+    }
+  }
+
+  function setFaceScanBusy(busy) {
+    state.faceScan.isScanning = busy;
+    const startBtn = document.getElementById('fs-start-btn');
+    const rescanBtn = document.getElementById('fs-rescan-btn');
+    const stopBtn = document.getElementById('fs-stop-btn');
+    if (startBtn) startBtn.disabled = busy;
+    if (rescanBtn) rescanBtn.disabled = busy;
+    stopBtn?.classList.toggle('hidden', !busy);
+  }
+
+  function renderFaceScanPeopleGrid(albumId, people) {
+    const grid = document.getElementById('fs-people-grid');
+    const countEl = document.getElementById('fs-people-count');
+    if (countEl) countEl.textContent = String((people || []).length);
+    if (!grid) return;
+
+    if (!people || !people.length) {
+      grid.innerHTML =
+        '<p class="col-span-full py-6 text-center text-xs italic text-neutral-400">Chưa có nhóm khuôn mặt nào.</p>';
+      return;
+    }
+
+    grid.innerHTML = people
+      .map(
+        (p) => `
+          <div class="p-3 rounded-xl bg-[#faf9f6] border border-neutral-200 flex flex-col items-center gap-2 text-center">
+            <div class="relative">
+              <img
+                src="${p.avatar_data || cfg.FALLBACK_IMAGES.album}"
+                alt="${cfg.escapeHtml(p.label || p.cluster_id)}"
+                class="w-16 h-16 rounded-full object-cover border-2 border-white shadow-sm bg-neutral-200"
+              />
+              <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#2a4d14] text-white text-[9px] font-bold leading-none">
+                ${p.photo_count || 0}
+              </span>
+            </div>
+            <input
+              type="text"
+              value="${cfg.escapeHtml(p.label || '')}"
+              data-rename-cluster="${cfg.escapeHtml(p.cluster_id)}"
+              placeholder="Đặt tên..."
+              class="w-full px-2 py-1 rounded-md border border-neutral-200 bg-white text-[11px] text-center text-[#111111] placeholder:text-neutral-400 focus:outline-none focus:border-[#2a4d14]"
+            />
+          </div>
+        `
+      )
+      .join('');
+
+    grid.querySelectorAll('[data-rename-cluster]').forEach((inp) => {
+      let lastSaved = inp.value.trim();
+      const saveName = async () => {
+        const nextVal = inp.value.trim();
+        if (nextVal === lastSaved) return;
+        try {
+          await callFacesApi({
+            action: 'renamePerson',
+            album_id: albumId,
+            cluster_id: inp.dataset.renameCluster,
+            label: nextVal,
+          });
+          lastSaved = nextVal;
+          cfg.showToast(nextVal ? `Đã lưu tên "${nextVal}"` : 'Đã xóa tên hiển thị', 'success', 1800);
+        } catch (err) {
+          cfg.showToast(err.message || 'Không thể lưu tên.', 'error');
+        }
+      };
+      inp.addEventListener('blur', saveName);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          inp.blur();
+        }
+      });
+    });
+  }
+
+  async function loadImageCorsForScan(photoId, size = 'w1000') {
+    const url = cfg.getDriveImageUrl(photoId, size, 'album');
+    const resp = await fetch(url, { mode: 'cors' });
+    if (!resp.ok) throw new Error('Không thể tải ảnh từ Drive');
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Giải mã ảnh thất bại'));
+        el.src = objUrl;
+      });
+      return { img, objUrl };
+    } catch (err) {
+      URL.revokeObjectURL(objUrl);
+      throw err;
+    }
+  }
+
+  async function runAlbumFaceScan(fullRescan = false) {
+    const album = state.faceScan.album;
+    const engine = window.SuFaceEngine;
+    if (!album || state.faceScan.isScanning) return;
+    if (!engine) {
+      cfg.showToast('Không tìm thấy module AI nhận diện khuôn mặt.', 'error');
+      return;
+    }
+    if (!album.drive_folder_id) {
+      cfg.showToast('Album này chưa được gắn thư mục Google Drive.', 'error');
+      return;
+    }
+    if (!isAlbumActive(album)) {
+      cfg.showToast('Vui lòng bật hiển thị công khai (công tắc xanh) của Album trước khi quét khuôn mặt.', 'info', 4000);
+      return;
+    }
+
+    const progBox = document.getElementById('fs-progress-box');
+    const statusEl = document.getElementById('fs-status-text');
+    const pctEl = document.getElementById('fs-percent-text');
+    const barEl = document.getElementById('fs-progress-bar');
+    const thumbEl = document.getElementById('fs-preview-thumb');
+    const summaryEl = document.getElementById('fs-summary-text');
+
+    const setProgress = (pct, text) => {
+      if (pctEl) pctEl.textContent = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
+      if (barEl) barEl.style.width = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
+      if (statusEl) statusEl.textContent = text;
+    };
+
+    state.faceScan.abortRequested = false;
+    setFaceScanBusy(true);
+    progBox?.classList.remove('hidden');
+    thumbEl?.classList.add('hidden');
+    setProgress(2, 'Đang lấy danh sách ảnh từ Google Drive...');
+
+    try {
+      const pinStr = String(album.pin_code || '').trim().padStart(4, '0');
+      if (!/^\d{4}$/.test(pinStr)) {
+        throw new Error('Album cần có mã PIN 4 số hợp lệ để đọc danh sách ảnh Drive.');
+      }
+
+      // 1. Fetch photo list from existing GAS unlockAlbum API
+      const unlocked = await api.unlockAlbum(album.album_id, pinStr);
+      const rawPhotos = Array.isArray(unlocked?.photos) ? unlocked.photos : [];
+      const photos = rawPhotos
+        .map((p) => ({
+          id: cfg.extractDriveFileId(p.id || p.file_id || ''),
+          name: p.name || '',
+        }))
+        .filter((p) => p.id);
+
+      if (!photos.length) {
+        throw new Error('Thư mục Google Drive của album chưa có ảnh nào.');
+      }
+
+      // 2. Optionally clear old index or load existing scanned set
+      let existingData = { scannedPhotoIds: [], faces: [], people: [] };
+      if (fullRescan) {
+        setProgress(5, 'Đang xóa dữ liệu quét cũ...');
+        await callFacesApi({ action: 'clearAlbumFaces', album_id: album.album_id });
+      } else {
+        existingData = await callFacesApi({
+          action: 'getAdminAlbumData',
+          album_id: album.album_id,
+        });
+      }
+
+      const scannedSet = new Set(existingData.scannedPhotoIds || []);
+      const todoPhotos = fullRescan ? photos : photos.filter((p) => !scannedSet.has(p.id));
+      const allFaces = [...(existingData.faces || [])];
+      const existingPeople = existingData.people || [];
+
+      // 3. Load browser AI models once
+      if (todoPhotos.length > 0) {
+        await engine.ensureModelsLoaded((msg) => setProgress(10, msg));
+      }
+
+      // 4. Scan each pending photo & flush to D1 in batches of 8
+      let batchScanned = [];
+      let batchFaces = [];
+      let newFacesCount = 0;
+
+      const flushBatch = async () => {
+        if (!batchScanned.length) return;
+        await callFacesApi({
+          action: 'saveScannedBatch',
+          album_id: album.album_id,
+          scanned: batchScanned,
+          faces: batchFaces,
+        });
+        batchScanned = [];
+        batchFaces = [];
+      };
+
+      for (let i = 0; i < todoPhotos.length; i++) {
+        if (state.faceScan.abortRequested) break;
+        const photo = todoPhotos[i];
+        const pct = 12 + Math.round(((i + 0.5) / todoPhotos.length) * 76);
+        setProgress(
+          pct,
+          `Đang quét ảnh ${i + 1} / ${todoPhotos.length} (${newFacesCount} khuôn mặt mới)...`
+        );
+
+        let loaded = null;
+        try {
+          loaded = await loadImageCorsForScan(photo.id, 'w1000');
+          if (thumbEl) {
+            thumbEl.src = loaded.objUrl;
+            thumbEl.classList.remove('hidden');
+          }
+
+          const detected = await engine.detectFacesInImage(loaded.img, {
+            maxEdge: 960,
+            minConfidence: 0.45,
+            minFacePx: 22,
+            includeAvatars: true,
+          });
+
+          batchScanned.push({ photo_id: photo.id, face_count: detected.length });
+          scannedSet.add(photo.id);
+
+          detected.forEach((f) => {
+            const record = {
+              photo_id: photo.id,
+              face_idx: f.face_idx,
+              score: f.score,
+              descriptor: f.descriptor,
+              bbox: f.bbox,
+              avatar_data: f.avatar_data,
+            };
+            batchFaces.push(record);
+            allFaces.push(record);
+            newFacesCount++;
+          });
+
+          if (batchScanned.length >= 8) {
+            await flushBatch();
+          }
+        } catch (err) {
+          console.warn(`Bỏ qua ảnh lỗi ${photo.id}:`, err);
+        } finally {
+          if (loaded?.objUrl) {
+            URL.revokeObjectURL(loaded.objUrl);
+          }
+        }
+      }
+
+      await flushBatch();
+      thumbEl?.classList.add('hidden');
+
+      // 5. Cluster all faces into Google Photos-style people groups
+      setProgress(92, 'Đang gom nhóm khuôn mặt từng thành viên...');
+      const { assignments, people } = engine.clusterFaces(allFaces, existingPeople);
+
+      // Ensure every cluster has a crisp circular avatar (for older faces loaded without avatar_data)
+      for (const person of people) {
+        if (!person.avatar_data && person.sample_photo_id && person.sample_bbox) {
+          try {
+            const rep = await loadImageCorsForScan(person.sample_photo_id, 'w600');
+            try {
+              person.avatar_data = engine.cropNormalizedBoxAvatar(rep.img, person.sample_bbox, 96);
+            } finally {
+              URL.revokeObjectURL(rep.objUrl);
+            }
+          } catch (err) {
+            // Keep blank if sample fails
+          }
+        }
+      }
+
+      setProgress(97, 'Đang lưu danh sách thành viên lên Cloudflare D1...');
+      await callFacesApi({
+        action: 'saveClusters',
+        album_id: album.album_id,
+        assignments,
+        people,
+      });
+
+      state.faceScan.people = people;
+      setProgress(
+        100,
+        state.faceScan.abortRequested
+          ? `Đã tạm dừng & lưu ${scannedSet.size}/${photos.length} ảnh (${people.length} người).`
+          : `Hoàn tất! Đã quét ${scannedSet.size}/${photos.length} ảnh · ${allFaces.length} khuôn mặt · ${people.length} người.`
+      );
+      if (summaryEl) {
+        summaryEl.textContent = `Đã quét ${scannedSet.size} / ${photos.length} ảnh · ${allFaces.length} khuôn mặt · ${people.length} thành viên`;
+      }
+
+      renderFaceScanPeopleGrid(album.album_id, people);
+      await loadFaceAdminSummary();
+      cfg.showToast(
+        `Đã phân nhóm thành công ${people.length} thành viên trong album!`,
+        'success',
+        3600
+      );
+    } catch (err) {
+      setProgress(0, err.message || 'Quét khuôn mặt thất bại.');
+      cfg.showToast(err.message || 'Quét khuôn mặt thất bại.', 'error', 4000);
+    } finally {
+      setFaceScanBusy(false);
     }
   }
 })();

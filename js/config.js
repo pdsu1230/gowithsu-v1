@@ -475,6 +475,20 @@
     });
   }
 
+  const PAGES_PROD_ORIGIN = 'https://gowithsu.io.vn';
+
+  /**
+   * Resolve Cloudflare Pages Function endpoint (uses production origin when opened from file:// or localhost)
+   */
+  function getPagesApiUrl(endpoint) {
+    const clean = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const host = window.location.hostname || '';
+    if (!host || host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:') {
+      return `${PAGES_PROD_ORIGIN}${clean}`;
+    }
+    return clean;
+  }
+
   /**
    * Lightweight, privacy-friendly page view tracker -> Cloudflare Pages Function (/api/visit)
    */
@@ -560,6 +574,7 @@
     slugify,
     applySiteConfig,
     initMobileNav,
+    getPagesApiUrl,
     trackPageView,
   };
 })(window);
