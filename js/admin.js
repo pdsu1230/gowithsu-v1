@@ -12,7 +12,11 @@
 
   const state = {
     activeTab: 'tours',
+    customerSubTab: 'registrations', // 'registrations' | 'leads'
     leadFilter: 'ALL',
+    regScheduleFilter: 'ALL',
+    regStatusFilter: 'ALL',
+    registrations: [],
     analyticsDays: 14,
     analyticsData: null,
     faceSummary: {}, // album_id -> { scannedPhotos, totalFaces, peopleCount }
@@ -35,6 +39,7 @@
     bindModalEvents();
     bindTourFormEvents();
     bindScheduleFormEvents();
+    bindRegistrationsEvents();
     bindAlbumFormEvents();
     bindFaceScanEvents();
     bindConfigFormEvents();
@@ -109,6 +114,7 @@
     document.getElementById('admin-refresh-btn')?.addEventListener('click', () => {
       loadAdminData();
       loadAnalyticsData();
+      loadRegistrationsData();
     });
   }
 
@@ -146,6 +152,7 @@
       populateConfigTab();
       loadAnalyticsData();
       loadFaceAdminSummary();
+      loadRegistrationsData();
     } catch (err) {
       cfg.showToast(err.message || 'Không thể tải dữ liệu quản trị.', 'error');
     } finally {
@@ -160,11 +167,14 @@
     };
     setText('tab-count-tours', state.tours.length);
     setText('tab-count-schedules', state.schedules.length);
-    setText('tab-count-leads', state.leads.length);
+    const totalCustomers = state.registrations.length + state.leads.length;
+    setText('tab-count-leads', totalCustomers);
+    setText('sub-count-regs', state.registrations.length);
+    setText('sub-count-leads', state.leads.length);
     setText('tab-count-albums', state.albums.length);
     setText('mob-count-tours', state.tours.length);
     setText('mob-count-schedules', state.schedules.length);
-    setText('mob-count-leads', state.leads.length);
+    setText('mob-count-leads', totalCustomers);
     setText('mob-count-albums', state.albums.length);
   }
 
@@ -580,11 +590,30 @@
   /* =========================================================================
      TAB 2: SCHEDULES CRUD
      ========================================================================= */
+  function buildRegisterLink(scheduleId = '') {
+    const origin =
+      !window.location.hostname ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.protocol === 'file:'
+        ? 'https://gowithsu.io.vn'
+        : window.location.origin;
+    return scheduleId
+      ? `${origin}/register.html?sch=${encodeURIComponent(scheduleId)}`
+      : `${origin}/register.html`;
+  }
+
   function renderSchedulesTab() {
     const container = document.getElementById('admin-schedules-list');
     if (!container) return;
 
     const tourMap = new Map(state.tours.map((t) => [String(t.tour_id), t.title]));
+    const regCountBySch = new Map();
+    state.registrations.forEach((r) => {
+      if (String(r.status).toUpperCase() === 'CANCELLED') return;
+      const sid = String(r.schedule_id || '');
+      if (sid) regCountBySch.set(sid, (regCountBySch.get(sid) || 0) + 1);
+    });
 
     if (!state.schedules.length) {
       container.innerHTML = `<div class="p-10 text-center text-sm text-slate-500">Chưa có lịch khởi hành nào.</div>`;
@@ -595,6 +624,7 @@
       .map((sch) => {
         const tourTitle = tourMap.get(String(sch.tour_id)) || sch.tour_id;
         const isOpen = String(sch.status).toUpperCase() === 'OPEN';
+        const regCount = regCountBySch.get(String(sch.schedule_id)) || 0;
         return `
           <tr class="hover:bg-slate-50">
             <td class="px-5 py-3.5 font-bold text-slate-900 text-sm">${cfg.escapeHtml(tourTitle)}</td>
@@ -607,7 +637,9 @@
             </td>
             <td class="px-5 py-3.5 text-xs text-slate-500 max-w-xs truncate">${cfg.escapeHtml(sch.note || '—')}</td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
-              <button type="button" data-edit-sch="${cfg.escapeHtml(sch.schedule_id)}" class="text-xs font-bold text-[#2a4d14] hover:underline">Sửa</button>
+              <button type="button" data-copy-reg-link="${cfg.escapeHtml(sch.schedule_id)}" class="px-2.5 py-1 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-[11px] font-medium" title="Copy link form đăng ký gửi khách trên Zalo">Copy link ĐK</button>
+              <button type="button" data-view-sch-regs="${cfg.escapeHtml(sch.schedule_id)}" class="px-2.5 py-1 rounded-lg bg-[#f4f7f1] hover:bg-[#e7efe0] text-[#2a4d14] text-[11px] font-semibold">Đoàn (${regCount})</button>
+              <button type="button" data-edit-sch="${cfg.escapeHtml(sch.schedule_id)}" class="text-xs font-bold text-[#111111] hover:text-[#2a4d14]">Sửa</button>
               <button type="button" data-del-sch="${cfg.escapeHtml(sch.schedule_id)}" class="text-xs font-bold text-red-600 hover:underline">Xóa</button>
             </td>
           </tr>
@@ -619,6 +651,7 @@
       .map((sch) => {
         const tourTitle = tourMap.get(String(sch.tour_id)) || sch.tour_id;
         const isOpen = String(sch.status).toUpperCase() === 'OPEN';
+        const regCount = regCountBySch.get(String(sch.schedule_id)) || 0;
         return `
           <div class="p-4 border-b border-neutral-100 last:border-b-0 space-y-2.5">
             <div class="flex items-start justify-between gap-2">
@@ -631,9 +664,11 @@
               ${cfg.formatDateVN(sch.start_date)} → ${cfg.formatDateVN(sch.end_date)} · <strong class="text-[#2a4d14]">${cfg.escapeHtml(sch.slots_status || '—')}</strong>
             </div>
             ${sch.note ? `<p class="text-xs italic text-neutral-500">${cfg.escapeHtml(sch.note)}</p>` : ''}
-            <div class="pt-2 flex items-center gap-2">
-              <button type="button" data-edit-sch="${cfg.escapeHtml(sch.schedule_id)}" class="px-3 py-1.5 rounded-lg bg-[#f4f7f1] text-[#2a4d14] text-xs font-medium">Chỉnh sửa</button>
-              <button type="button" data-del-sch="${cfg.escapeHtml(sch.schedule_id)}" class="px-3 py-1.5 rounded-lg text-red-700 hover:bg-red-50 text-xs font-medium ml-auto">Xóa</button>
+            <div class="pt-2 flex flex-wrap items-center gap-2">
+              <button type="button" data-copy-reg-link="${cfg.escapeHtml(sch.schedule_id)}" class="px-3 py-1.5 rounded-lg bg-[#2a4d14] text-white text-xs font-medium">Copy link ĐK</button>
+              <button type="button" data-view-sch-regs="${cfg.escapeHtml(sch.schedule_id)}" class="px-3 py-1.5 rounded-lg bg-[#f4f7f1] text-[#2a4d14] text-xs font-semibold">Đoàn (${regCount})</button>
+              <button type="button" data-edit-sch="${cfg.escapeHtml(sch.schedule_id)}" class="px-2.5 py-1.5 rounded-lg border border-neutral-200 text-[#111111] text-xs font-medium">Sửa</button>
+              <button type="button" data-del-sch="${cfg.escapeHtml(sch.schedule_id)}" class="px-2 py-1.5 rounded-lg text-red-700 hover:bg-red-50 text-xs font-medium ml-auto">Xóa</button>
             </div>
           </div>
         `;
@@ -658,6 +693,23 @@
       </div>
       <div class="md:hidden">${mobileCards}</div>
     `;
+
+    container.querySelectorAll('[data-copy-reg-link]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const link = buildRegisterLink(btn.dataset.copyRegLink);
+        await cfg.copyToClipboard(link);
+        cfg.showToast('Đã copy link đăng ký đợt này! Dán gửi khách qua Zalo ngay.', 'success', 3200);
+      });
+    });
+
+    container.querySelectorAll('[data-view-sch-regs]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.regScheduleFilter = btn.dataset.viewSchRegs;
+        switchCustomerSubTab('registrations');
+        switchTab('leads');
+        renderRegistrationsTab();
+      });
+    });
 
     container.querySelectorAll('[data-edit-sch]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -703,6 +755,10 @@
 
   function bindScheduleFormEvents() {
     document.getElementById('btn-new-schedule')?.addEventListener('click', () => openScheduleModal(null));
+    document.getElementById('btn-copy-general-reg-link')?.addEventListener('click', async () => {
+      await cfg.copyToClipboard(buildRegisterLink(''));
+      cfg.showToast('Đã copy link đăng ký chung! Gửi cho khách trên Zalo ngay.', 'success', 3000);
+    });
 
     document.querySelectorAll('[data-slot-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1827,10 +1883,19 @@
         throw new Error('Album cần có mã PIN 4 số hợp lệ để đọc danh sách ảnh Drive.');
       }
 
-      // 1. Fetch photo list from existing GAS unlockAlbum API
+      // 1. Fetch photo list from existing GAS unlockAlbum API (skip video files for face AI)
       const unlocked = await api.unlockAlbum(album.album_id, pinStr);
       const rawPhotos = Array.isArray(unlocked?.photos) ? unlocked.photos : [];
       const photos = rawPhotos
+        .filter((p) => {
+          const mime = String(p.mimeType || p.mime_type || '').toLowerCase();
+          const name = String(p.name || '');
+          const isVid =
+            String(p.mediaType || '').toLowerCase() === 'video' ||
+            mime.startsWith('video/') ||
+            /\.(mp4|mov|m4v|webm|avi|mkv|3gp)$/i.test(name);
+          return !isVid;
+        })
         .map((p) => ({
           id: cfg.extractDriveFileId(p.id || p.file_id || ''),
           name: p.name || '',
@@ -1988,5 +2053,400 @@
     } finally {
       setFaceScanBusy(false);
     }
+  }
+
+  /* =========================================================================
+     TOUR REGISTRATIONS ROSTER MANAGEMENT (/api/registrations + EXCEL .CSV)
+     ========================================================================= */
+  async function callRegistrationsApi(body) {
+    const token = api.getAdminToken();
+    const url = resolvePagesApiUrl('/api/registrations');
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Token': token || '',
+      },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    });
+    const ct = resp.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) {
+      throw new Error(`API /api/registrations chưa sẵn sàng (HTTP ${resp.status}).`);
+    }
+    const payload = await resp.json();
+    if (!resp.ok || payload.status !== 'success') {
+      throw new Error(payload.message || 'Lỗi tải danh sách đăng ký.');
+    }
+    return payload.data;
+  }
+
+  function switchCustomerSubTab(sub) {
+    state.customerSubTab = sub === 'leads' ? 'leads' : 'registrations';
+    document.querySelectorAll('[data-customer-subtab]').forEach((btn) => {
+      const active = btn.dataset.customerSubtab === state.customerSubTab;
+      btn.className = active
+        ? 'px-3.5 py-2 rounded-lg bg-white text-[#2a4d14] shadow-sm transition-all'
+        : 'px-3.5 py-2 rounded-lg text-neutral-600 hover:text-[#111111] transition-all';
+    });
+    document
+      .getElementById('subpanel-registrations')
+      ?.classList.toggle('hidden', state.customerSubTab !== 'registrations');
+    document
+      .getElementById('subpanel-leads')
+      ?.classList.toggle('hidden', state.customerSubTab !== 'leads');
+  }
+
+  function bindRegistrationsEvents() {
+    document.querySelectorAll('[data-customer-subtab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchCustomerSubTab(btn.dataset.customerSubtab);
+      });
+    });
+
+    document.getElementById('reg-schedule-filter')?.addEventListener('change', (e) => {
+      state.regScheduleFilter = e.target.value;
+      renderRegistrationsTab();
+    });
+
+    document.getElementById('reg-status-filter')?.addEventListener('change', (e) => {
+      state.regStatusFilter = e.target.value;
+      renderRegistrationsTab();
+    });
+
+    document.getElementById('btn-copy-filtered-reg-link')?.addEventListener('click', async () => {
+      const schId = state.regScheduleFilter !== 'ALL' ? state.regScheduleFilter : '';
+      await cfg.copyToClipboard(buildRegisterLink(schId));
+      cfg.showToast(
+        schId
+          ? 'Đã copy link đăng ký cho đợt đang chọn!'
+          : 'Đã copy link form đăng ký chung!',
+        'success',
+        3000
+      );
+    });
+
+    document.getElementById('btn-export-regs-csv')?.addEventListener('click', exportRegistrationsCsv);
+  }
+
+  async function loadRegistrationsData() {
+    if (!api.getAdminToken()) return;
+    try {
+      const rows = await callRegistrationsApi({ action: 'list' });
+      state.registrations = Array.isArray(rows) ? rows : [];
+      updateTabCounts();
+      renderSchedulesTab();
+      renderRegistrationsTab();
+    } catch (err) {
+      const container = document.getElementById('admin-registrations-list');
+      if (container) {
+        container.innerHTML = `<div class="p-8 text-center text-xs italic text-neutral-500">${cfg.escapeHtml(err.message || 'Chưa tải được danh sách đăng ký.')}</div>`;
+      }
+    }
+  }
+
+  function getFilteredRegistrations() {
+    return state.registrations.filter((r) => {
+      if (state.regScheduleFilter !== 'ALL' && String(r.schedule_id || '') !== state.regScheduleFilter) {
+        return false;
+      }
+      if (state.regStatusFilter !== 'ALL' && String(r.status || 'NEW').toUpperCase() !== state.regStatusFilter) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  function renderRegistrationsTab() {
+    const schSel = document.getElementById('reg-schedule-filter');
+    const summaryEl = document.getElementById('reg-summary-pills');
+    const container = document.getElementById('admin-registrations-list');
+    if (!container) return;
+
+    // Populate schedule dropdown from Schedules + any schedule_ids present in registrations
+    if (schSel) {
+      const tourMap = new Map(state.tours.map((t) => [String(t.tour_id), t.title]));
+      const opts = ['<option value="ALL">Tất cả đợt khởi hành</option>'];
+      const seen = new Set();
+
+      state.schedules.forEach((s) => {
+        const sid = String(s.schedule_id);
+        seen.add(sid);
+        const title = tourMap.get(String(s.tour_id)) || s.tour_id;
+        opts.push(
+          `<option value="${cfg.escapeHtml(sid)}">${cfg.escapeHtml(title)} (${cfg.formatDateVN(s.start_date)})</option>`
+        );
+      });
+
+      state.registrations.forEach((r) => {
+        const sid = String(r.schedule_id || '');
+        if (sid && !seen.has(sid)) {
+          seen.add(sid);
+          opts.push(
+            `<option value="${cfg.escapeHtml(sid)}">${cfg.escapeHtml(r.tour_title || sid)} (${cfg.escapeHtml(r.trip_dates || '')})</option>`
+          );
+        }
+      });
+
+      schSel.innerHTML = opts.join('');
+      schSel.value = seen.has(state.regScheduleFilter) ? state.regScheduleFilter : 'ALL';
+      if (schSel.value !== state.regScheduleFilter) {
+        state.regScheduleFilter = 'ALL';
+      }
+    }
+
+    const filtered = getFilteredRegistrations();
+    const activeRows = filtered.filter((r) => String(r.status).toUpperCase() !== 'CANCELLED');
+    const poleCount = activeRows.filter((r) => Number(r.need_pole) === 1).length;
+    const bagCount = activeRows.filter((r) => Number(r.need_backpack) === 1).length;
+    const medalCount = activeRows.filter((r) => Number(r.need_medal) === 1).length;
+
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <span class="px-2.5 py-1 rounded-md bg-[#f4f7f1] text-[#2a4d14] font-semibold">Tổng: ${activeRows.length} khách</span>
+        <span class="px-2.5 py-1 rounded-md bg-neutral-100 text-[#111111] font-medium">Gậy: <strong>${poleCount}</strong></span>
+        <span class="px-2.5 py-1 rounded-md bg-neutral-100 text-[#111111] font-medium">Balo: <strong>${bagCount}</strong></span>
+        <span class="px-2.5 py-1 rounded-md bg-neutral-100 text-[#111111] font-medium">Huy chương: <strong>${medalCount}</strong></span>
+      `;
+    }
+
+    if (!filtered.length) {
+      container.innerHTML = `
+        <div class="p-10 text-center space-y-2">
+          <p class="text-sm font-bold text-[#111111]">Chưa có khách đăng ký ở mục này</p>
+          <p class="text-xs italic text-neutral-500">Bấm "Copy link form ĐK" ở trên hoặc ở bảng Lịch khởi hành để gửi khách qua Zalo.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const renderExtrasBadges = (r) => {
+      const items = [];
+      if (Number(r.need_pole) === 1) {
+        items.push('<span class="px-2 py-0.5 rounded bg-[#f4f7f1] text-[#2a4d14] text-[10px] font-semibold">Gậy</span>');
+      }
+      if (Number(r.need_backpack) === 1) {
+        items.push('<span class="px-2 py-0.5 rounded bg-[#f4f7f1] text-[#2a4d14] text-[10px] font-semibold">Balo</span>');
+      }
+      if (Number(r.need_medal) === 1) {
+        items.push(
+          `<span class="px-2 py-0.5 rounded bg-[#111111] text-white text-[10px] font-semibold">Huy chương: ${cfg.escapeHtml(r.medal_name || r.full_name)}</span>`
+        );
+      }
+      return items.length
+        ? `<div class="flex flex-wrap gap-1 mt-1">${items.join('')}</div>`
+        : '<span class="text-[11px] italic text-neutral-400">Không</span>';
+    };
+
+    const statusSelectClass = (st) => {
+      if (st === 'NEW') return 'border-amber-300 bg-amber-50 text-amber-800';
+      if (st === 'CONFIRMED') return 'border-[#2a4d14]/40 bg-[#f4f7f1] text-[#2a4d14]';
+      if (st === 'COMPLETED') return 'border-neutral-300 bg-neutral-100 text-[#111111]';
+      return 'border-red-200 bg-red-50 text-red-700';
+    };
+
+    const desktopRows = filtered
+      .map((r) => {
+        const phone = cfg.normalizeVNPhone(r.zalo_phone);
+        const st = String(r.status || 'NEW').toUpperCase();
+        return `
+          <tr class="hover:bg-neutral-50/70 align-top">
+            <td class="px-4 py-3.5">
+              <div class="font-bold text-[#111111] text-sm">${cfg.escapeHtml(r.full_name)}</div>
+              <div class="text-[11px] font-mono text-neutral-500">${cfg.escapeHtml(phone)} · ${cfg.escapeHtml(r.gender || '—')}</div>
+              <div class="text-[11px] font-mono text-neutral-600 mt-0.5">CCCD: ${cfg.escapeHtml(r.cccd || '—')} · NS: ${cfg.formatDateVN(r.dob)}</div>
+              <div class="text-[10px] font-mono text-neutral-400 mt-0.5">${cfg.escapeHtml(r.reg_code)}</div>
+            </td>
+            <td class="px-4 py-3.5 text-xs text-neutral-700">
+              <div class="font-semibold text-[#111111]">${cfg.escapeHtml(r.tour_title || '—')}</div>
+              <div class="text-[#2a4d14] font-medium">${cfg.escapeHtml(r.trip_dates || '—')}</div>
+              ${r.pickup_point ? `<div class="text-neutral-500 mt-0.5">Đón: ${cfg.escapeHtml(r.pickup_point)}</div>` : ''}
+            </td>
+            <td class="px-4 py-3.5 text-xs text-neutral-600 max-w-[220px]">
+              ${renderExtrasBadges(r)}
+              ${r.diet_note ? `<div class="text-[11px] mt-1">Ăn: ${cfg.escapeHtml(r.diet_note)}</div>` : ''}
+              ${r.emergency_contact ? `<div class="text-[11px] text-neutral-500">Khẩn cấp: ${cfg.escapeHtml(r.emergency_contact)}</div>` : ''}
+              ${r.note ? `<div class="text-[11px] italic text-neutral-500">Note: ${cfg.escapeHtml(r.note)}</div>` : ''}
+            </td>
+            <td class="px-4 py-3.5">
+              <select data-reg-status="${r.id}" class="px-2 py-1.5 rounded-lg border text-[11px] font-bold ${statusSelectClass(st)}">
+                <option value="NEW" ${st === 'NEW' ? 'selected' : ''}>Mới ĐK</option>
+                <option value="CONFIRMED" ${st === 'CONFIRMED' ? 'selected' : ''}>Đã xác nhận</option>
+                <option value="COMPLETED" ${st === 'COMPLETED' ? 'selected' : ''}>Hoàn tất</option>
+                <option value="CANCELLED" ${st === 'CANCELLED' ? 'selected' : ''}>Đã hủy</option>
+              </select>
+            </td>
+            <td class="px-4 py-3.5 text-right whitespace-nowrap space-x-2">
+              <a href="https://zalo.me/${encodeURIComponent(phone)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-medium">
+                Zalo
+              </a>
+              <button type="button" data-del-reg="${r.id}" class="text-xs font-bold text-red-600 hover:underline">Xóa</button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    const mobileCards = filtered
+      .map((r) => {
+        const phone = cfg.normalizeVNPhone(r.zalo_phone);
+        const st = String(r.status || 'NEW').toUpperCase();
+        return `
+          <div class="p-4 border-b border-neutral-100 last:border-b-0 space-y-2 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="font-bold text-[#111111] text-sm">${cfg.escapeHtml(r.full_name)}</div>
+                <div class="font-mono text-neutral-500">${cfg.escapeHtml(phone)} · ${cfg.escapeHtml(r.gender || '—')} · NS: ${cfg.formatDateVN(r.dob)}</div>
+                <div class="font-mono text-neutral-600">CCCD: ${cfg.escapeHtml(r.cccd || '—')}</div>
+              </div>
+              <span class="font-mono text-[10px] text-neutral-400 shrink-0">${cfg.escapeHtml(r.reg_code)}</span>
+            </div>
+            <div class="text-[#111111] font-medium">${cfg.escapeHtml(r.tour_title || '—')} · <span class="text-[#2a4d14]">${cfg.escapeHtml(r.trip_dates || '—')}</span></div>
+            ${renderExtrasBadges(r)}
+            ${r.pickup_point ? `<div class="text-neutral-600">Điểm đón: ${cfg.escapeHtml(r.pickup_point)}</div>` : ''}
+            ${r.diet_note ? `<div class="text-neutral-600">Ăn uống: ${cfg.escapeHtml(r.diet_note)}</div>` : ''}
+            ${r.emergency_contact ? `<div class="text-neutral-500">Khẩn cấp: ${cfg.escapeHtml(r.emergency_contact)}</div>` : ''}
+            ${r.note ? `<div class="italic text-neutral-500">Ghi chú: ${cfg.escapeHtml(r.note)}</div>` : ''}
+            <div class="pt-2 flex flex-wrap items-center gap-2">
+              <select data-reg-status="${r.id}" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold ${statusSelectClass(st)}">
+                <option value="NEW" ${st === 'NEW' ? 'selected' : ''}>Mới ĐK</option>
+                <option value="CONFIRMED" ${st === 'CONFIRMED' ? 'selected' : ''}>Đã xác nhận</option>
+                <option value="COMPLETED" ${st === 'COMPLETED' ? 'selected' : ''}>Hoàn tất</option>
+                <option value="CANCELLED" ${st === 'CANCELLED' ? 'selected' : ''}>Đã hủy</option>
+              </select>
+              <a href="https://zalo.me/${encodeURIComponent(phone)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#2a4d14] text-white text-xs font-medium">Mở Zalo</a>
+              <button type="button" data-del-reg="${r.id}" class="px-2 py-1.5 text-red-600 font-medium ml-auto">Xóa</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    container.innerHTML = `
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-neutral-50 border-b border-neutral-200 text-xs font-semibold uppercase text-neutral-500">
+              <th class="px-4 py-3">Thành viên &amp; CCCD</th>
+              <th class="px-4 py-3">Đợt đi &amp; Điểm đón</th>
+              <th class="px-4 py-3">Gậy / Balo / Huy chương</th>
+              <th class="px-4 py-3">Trạng thái</th>
+              <th class="px-4 py-3 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-neutral-100">${desktopRows}</tbody>
+        </table>
+      </div>
+      <div class="md:hidden">${mobileCards}</div>
+    `;
+
+    container.querySelectorAll('[data-reg-status]').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const id = Number(sel.dataset.regStatus);
+        const nextStatus = sel.value;
+        try {
+          await callRegistrationsApi({ action: 'updateStatus', id, status: nextStatus });
+          const target = state.registrations.find((x) => Number(x.id) === id);
+          if (target) target.status = nextStatus;
+          renderSchedulesTab();
+          renderRegistrationsTab();
+          cfg.showToast('Đã cập nhật trạng thái đăng ký.', 'success', 2000);
+        } catch (err) {
+          cfg.showToast(err.message || 'Cập nhật thất bại.', 'error');
+        }
+      });
+    });
+
+    container.querySelectorAll('[data-del-reg]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!window.confirm('Xóa thông tin đăng ký của khách này?')) return;
+        const id = Number(btn.dataset.delReg);
+        try {
+          await callRegistrationsApi({ action: 'delete', id });
+          state.registrations = state.registrations.filter((x) => Number(x.id) !== id);
+          updateTabCounts();
+          renderSchedulesTab();
+          renderRegistrationsTab();
+          cfg.showToast('Đã xóa đăng ký.', 'success');
+        } catch (err) {
+          cfg.showToast(err.message || 'Xóa thất bại.', 'error');
+        }
+      });
+    });
+  }
+
+  function exportRegistrationsCsv() {
+    const rows = getFilteredRegistrations();
+    if (!rows.length) {
+      cfg.showToast('Không có dữ liệu đăng ký để xuất file Excel.', 'info');
+      return;
+    }
+
+    const csvCell = (val, forceText = false) => {
+      const s = String(val ?? '').replace(/"/g, '""');
+      return forceText && s ? `=" ${s}"`.replace('=" ', '="') : `"${s}"`;
+    };
+
+    const headers = [
+      'STT',
+      'Mã đăng ký',
+      'Cung đường',
+      'Đợt khởi hành',
+      'Họ và tên',
+      'Số CCCD',
+      'Ngày sinh',
+      'Giới tính',
+      'SĐT Zalo',
+      'Điểm đón',
+      'Chế độ ăn / Dị ứng',
+      'Liên hệ khẩn cấp',
+      'Gậy',
+      'Balo',
+      'Huy chương',
+      'Tên khắc huy chương',
+      'Ghi chú',
+      'Trạng thái',
+      'Thời gian ĐK',
+    ];
+
+    const lines = [headers.map((h) => csvCell(h)).join(',')];
+    rows.forEach((r, idx) => {
+      lines.push(
+        [
+          csvCell(idx + 1),
+          csvCell(r.reg_code),
+          csvCell(r.tour_title),
+          csvCell(r.trip_dates),
+          csvCell(r.full_name),
+          csvCell(r.cccd, true),
+          csvCell(cfg.formatDateVN(r.dob)),
+          csvCell(r.gender),
+          csvCell(cfg.normalizeVNPhone(r.zalo_phone), true),
+          csvCell(r.pickup_point),
+          csvCell(r.diet_note),
+          csvCell(r.emergency_contact),
+          csvCell(Number(r.need_pole) === 1 ? 'Có' : ''),
+          csvCell(Number(r.need_backpack) === 1 ? 'Có' : ''),
+          csvCell(Number(r.need_medal) === 1 ? 'Có' : ''),
+          csvCell(Number(r.need_medal) === 1 ? r.medal_name || r.full_name : ''),
+          csvCell(r.note),
+          csvCell(r.status),
+          csvCell(r.created_at),
+        ].join(',')
+      );
+    });
+
+    // UTF-8 BOM so Microsoft Excel displays Vietnamese cleanly
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const tag = state.regScheduleFilter !== 'ALL' ? state.regScheduleFilter : 'tat-ca';
+    a.download = `gowithsu-danh-sach-doan-${tag}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    cfg.showToast(`Đã xuất danh sách ${rows.length} khách ra file Excel (.CSV)!`, 'success', 3200);
   }
 })();

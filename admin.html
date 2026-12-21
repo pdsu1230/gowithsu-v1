@@ -128,7 +128,7 @@
             2. Lịch khởi hành (<span id="tab-count-schedules">0</span>)
           </button>
           <button type="button" data-tab="leads" class="admin-tab-btn px-4 py-2 rounded-lg whitespace-nowrap transition-colors">
-            3. Khách tư vấn (<span id="tab-count-leads">0</span>)
+            3. Khách &amp; Đăng ký (<span id="tab-count-leads">0</span>)
           </button>
           <button type="button" data-tab="albums" class="admin-tab-btn px-4 py-2 rounded-lg whitespace-nowrap transition-colors">
             4. Kho ảnh (<span id="tab-count-albums">0</span>)
@@ -183,13 +183,22 @@
             <h2 class="text-xl font-extrabold text-[#1f3b0e]">Quản lý Lịch khởi hành (Schedules)</h2>
             <p class="text-xs text-slate-500">Tạo đợt khởi hành gắn với Tour và cập nhật nhanh tình trạng chỗ (Còn X chỗ, Đã đủ khách).</p>
           </div>
-          <button
-            type="button"
-            id="btn-new-schedule"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-medium transition-colors"
-          >
-            + Tạo lịch khởi hành
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="btn-copy-general-reg-link"
+              class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg border border-neutral-300 bg-white hover:border-[#2a4d14] text-[#111111] text-xs sm:text-sm font-medium transition-colors"
+            >
+              Copy link đăng ký chung
+            </button>
+            <button
+              type="button"
+              id="btn-new-schedule"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-medium transition-colors"
+            >
+              + Tạo lịch khởi hành
+            </button>
+          </div>
         </div>
 
         <div id="admin-schedules-list" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -197,24 +206,92 @@
         </div>
       </section>
 
-      <!-- TAB 3: LEADS -->
+      <!-- TAB 3: CUSTOMERS (TOUR REGISTRATIONS ROSTER + CONSULTATION LEADS) -->
       <section id="panel-leads" class="admin-panel hidden space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-xl font-extrabold text-[#1f3b0e]">Khách cần tư vấn (Leads)</h2>
-            <p class="text-xs text-slate-500">Bấm mở thẳng Zalo khách hàng và cập nhật trạng thái chăm sóc (NEW → CONSULTING → CLOSED).</p>
+            <h2 class="text-xl font-extrabold text-[#1f3b0e]">Khách hàng &amp; Danh sách đăng ký đoàn</h2>
+            <p class="text-xs text-slate-500">Quản lý khách đã điền form đăng ký (bảo hiểm, Gậy/Balo/Huy chương) và khách để lại SĐT tư vấn.</p>
           </div>
 
+          <div class="inline-flex rounded-xl bg-neutral-200/70 p-1 text-xs font-semibold shrink-0">
+            <button type="button" data-customer-subtab="registrations" class="px-3.5 py-2 rounded-lg bg-white text-[#2a4d14] shadow-sm transition-all">
+              Đăng ký đoàn (<span id="sub-count-regs">0</span>)
+            </button>
+            <button type="button" data-customer-subtab="leads" class="px-3.5 py-2 rounded-lg text-neutral-600 hover:text-[#111111] transition-all">
+              Hỏi tư vấn (<span id="sub-count-leads">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- SUBTAB A: TOUR REGISTRATIONS ROSTER -->
+        <div id="subpanel-registrations" class="space-y-4">
+          <div class="bg-white rounded-xl border border-neutral-200 p-4 space-y-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <select
+                  id="reg-schedule-filter"
+                  aria-label="Lọc theo đợt khởi hành"
+                  class="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs font-medium text-[#111111] focus:outline-none focus:border-[#2a4d14]"
+                >
+                  <option value="ALL">Tất cả đợt khởi hành</option>
+                </select>
+
+                <select
+                  id="reg-status-filter"
+                  aria-label="Lọc theo trạng thái"
+                  class="px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs font-medium text-[#111111] focus:outline-none focus:border-[#2a4d14]"
+                >
+                  <option value="ALL">Tất cả trạng thái</option>
+                  <option value="NEW">Mới đăng ký (NEW)</option>
+                  <option value="CONFIRMED">Đã xác nhận (CONFIRMED)</option>
+                  <option value="COMPLETED">Hoàn tất (COMPLETED)</option>
+                  <option value="CANCELLED">Đã hủy (CANCELLED)</option>
+                </select>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  id="btn-copy-filtered-reg-link"
+                  class="px-3 py-2 rounded-lg border border-neutral-300 bg-white hover:border-[#2a4d14] text-xs font-medium text-[#111111] transition-colors"
+                >
+                  Copy link form ĐK
+                </button>
+                <button
+                  type="button"
+                  id="btn-export-regs-csv"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-semibold transition-colors"
+                >
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                  </svg>
+                  <span>Xuất Excel (.CSV)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Logistics Counters: Trekkers · Gậy · Balo · Huy chương -->
+            <div id="reg-summary-pills" class="flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-100 text-xs"></div>
+          </div>
+
+          <div id="admin-registrations-list" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <!-- Populated by admin.js -->
+          </div>
+        </div>
+
+        <!-- SUBTAB B: CONSULTATION LEADS -->
+        <div id="subpanel-leads" class="hidden space-y-4">
           <div id="leads-filter-pills" class="flex items-center gap-1.5 flex-wrap text-xs font-bold">
             <button type="button" data-lead-filter="ALL" class="px-3 py-1.5 rounded-lg bg-[#2a4d14] text-white">Tất cả</button>
             <button type="button" data-lead-filter="NEW" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600">NEW</button>
             <button type="button" data-lead-filter="CONSULTING" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600">CONSULTING</button>
             <button type="button" data-lead-filter="CLOSED" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600">CLOSED</button>
           </div>
-        </div>
 
-        <div id="admin-leads-list" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-          <!-- Populated by admin.js -->
+          <div id="admin-leads-list" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <!-- Populated by admin.js -->
+          </div>
         </div>
       </section>
 
@@ -870,9 +947,9 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20261221"></script>
-  <script src="js/api.js?v=20261221"></script>
-  <script src="js/face-engine.js?v=20261221"></script>
-  <script src="js/admin.js?v=20261221"></script>
+  <script src="js/config.js?v=20261221c"></script>
+  <script src="js/api.js?v=20261221c"></script>
+  <script src="js/face-engine.js?v=20261221c"></script>
+  <script src="js/admin.js?v=20261221c"></script>
 </body>
 </html>

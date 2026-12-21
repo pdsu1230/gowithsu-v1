@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng ký tham gia hành trình — GO WITH SU</title>
+  <link rel="icon" type="image/png" href="assets/logo.png" />
+  <meta name="description" content="Form đăng ký nhanh thông tin cá nhân, bảo hiểm du lịch và tùy chọn hành trang cho chuyến đi cùng GO WITH SU." />
+  <meta name="robots" content="noindex, nofollow" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            moss: { DEFAULT: '#2a4d14', dark: '#1f3b0e', tint: '#f4f7f1' },
+            ink: { DEFAULT: '#111111', muted: '#52525b' },
+          },
+          fontFamily: {
+            sans: ['"Lora"', 'Georgia', 'serif'],
+            serif: ['"Lora"', 'Georgia', 'serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-[#faf9f6] text-[#111111] min-h-screen flex flex-col">
+
+  <!-- Minimalist Distraction-Free Header -->
+  <header class="sticky top-0 z-40 glass-nav">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="index.html" class="flex items-center gap-2.5 min-w-0">
+        <img src="assets/logo.png" alt="GO WITH SU" class="h-9 w-auto object-contain shrink-0" />
+        <span data-site-title class="text-sm sm:text-base font-bold tracking-[0.12em] uppercase text-[#2a4d14] truncate">GO WITH SU</span>
+      </a>
+
+      <a
+        href="index.html"
+        class="text-xs font-medium text-neutral-600 hover:text-[#2a4d14] transition-colors shrink-0"
+      >
+        ← Trang chủ
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+
+    <!-- FORM SCREEN -->
+    <div id="register-form-screen" class="space-y-6">
+      <!-- Intro -->
+      <div class="space-y-1.5">
+        <p class="text-xs uppercase tracking-[0.2em] text-[#2a4d14]">Xác nhận tham gia đoàn</p>
+        <h1 class="text-2xl sm:text-3xl font-bold text-[#111111] tracking-tight">Đăng ký hành trình</h1>
+        <p class="text-xs sm:text-sm text-neutral-600 leading-relaxed">
+          Thông tin được dùng để đăng ký bảo hiểm du lịch và chuẩn bị hậu cần. Bạn có thể đăng ký cho cả nhóm trong 1 lần gửi.
+        </p>
+      </div>
+
+      <!-- Pre-selected Trip Summary Card (shown when opened via ?sch= or ?tour=) -->
+      <div id="locked-trip-card" class="hidden bg-white rounded-xl border border-[#2a4d14]/30 p-5 space-y-2 shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <span class="inline-block px-2 py-0.5 rounded bg-[#f4f7f1] text-[#2a4d14] text-[10px] font-bold uppercase tracking-wider">
+              Đợt khởi hành đã chọn
+            </span>
+            <h2 id="locked-tour-title" class="text-base sm:text-lg font-bold text-[#111111] leading-snug"></h2>
+            <p id="locked-trip-dates" class="text-xs sm:text-sm font-medium text-[#2a4d14]"></p>
+            <p id="locked-trip-note" class="hidden text-xs italic text-neutral-500"></p>
+          </div>
+          <button
+            type="button"
+            id="btn-change-trip"
+            class="shrink-0 text-xs text-neutral-500 hover:text-[#2a4d14] underline underline-offset-4"
+          >
+            Đổi đợt
+          </button>
+        </div>
+      </div>
+
+      <!-- Manual Trip Selector (shown if no ?sch= param or user clicks Đổi đợt) -->
+      <div id="manual-trip-box" class="bg-white rounded-xl border border-neutral-200 p-5 space-y-4">
+        <h2 class="text-sm font-bold text-[#111111]">1. Chọn cung đường &amp; đợt khởi hành</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="reg-tour-select" class="block text-xs font-semibold text-neutral-700 mb-1.5">Cung đường *</label>
+            <select
+              id="reg-tour-select"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 bg-white text-sm text-[#111111] focus:outline-none focus:border-[#2a4d14]"
+            >
+              <option value="">Đang tải danh sách cung đường...</option>
+            </select>
+          </div>
+          <div>
+            <label for="reg-schedule-select" class="block text-xs font-semibold text-neutral-700 mb-1.5">Đợt khởi hành</label>
+            <select
+              id="reg-schedule-select"
+              class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 bg-white text-sm text-[#111111] focus:outline-none focus:border-[#2a4d14]"
+            >
+              <option value="">Theo lịch đã trao đổi trên Zalo</option>
+            </select>
+          </div>
+        </div>
+        <div id="custom-dates-wrap" class="hidden">
+          <label for="reg-custom-dates" class="block text-xs font-semibold text-neutral-700 mb-1.5">Ngày đi dự kiến (nếu chưa có trong danh sách)</label>
+          <input
+            id="reg-custom-dates"
+            type="text"
+            placeholder="VD: 26/12/2026 - 27/12/2026"
+            class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-[#2a4d14]"
+          />
+        </div>
+      </div>
+
+      <!-- Returning Trekker Auto-fill Notice -->
+      <div id="saved-profile-banner" class="hidden rounded-xl bg-[#f4f7f1] border border-[#2a4d14]/20 px-4 py-3 flex items-center justify-between gap-3 text-xs">
+        <span class="text-[#1f3b0e]">Đã tự điền thông tin cá nhân từ lần đăng ký trước trên máy này.</span>
+        <button type="button" id="btn-clear-saved-profile" class="shrink-0 font-semibold text-[#2a4d14] underline underline-offset-4">
+          Nhập người khác
+        </button>
+      </div>
+
+      <!-- Registration Form -->
+      <form id="quick-register-form" class="space-y-5">
+        <div id="members-container" class="space-y-5"></div>
+
+        <!-- Add Companion Button -->
+        <button
+          type="button"
+          id="btn-add-member"
+          class="w-full py-3 px-4 rounded-xl border border-dashed border-[#2a4d14]/50 bg-white hover:bg-[#f4f7f1] text-[#2a4d14] text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span>Thêm thành viên đi cùng</span>
+        </button>
+
+        <!-- Agreement & Submit -->
+        <div class="bg-white rounded-xl border border-neutral-200 p-5 space-y-4">
+          <label class="flex items-start gap-2.5 cursor-pointer select-none text-xs text-neutral-700 leading-relaxed">
+            <input
+              id="reg-agree-checkbox"
+              type="checkbox"
+              required
+              checked
+              class="mt-0.5 w-4 h-4 rounded border-neutral-300 accent-[#2a4d14] shrink-0"
+            />
+            <span>
+              Tôi xác nhận thông tin trên là chính xác (dùng để mua bảo hiểm du lịch &amp; sắp xếp hậu cần) và cam kết tuân thủ hướng dẫn an toàn của đội ngũ GO WITH SU.
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            id="reg-submit-btn"
+            class="w-full py-3.5 px-5 rounded-xl bg-[#2a4d14] hover:bg-[#1f3b0e] text-white font-semibold text-sm sm:text-base transition-colors flex items-center justify-center gap-2 disabled:opacity-60 shadow-sm"
+          >
+            <span>Hoàn tất đăng ký</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- SUCCESS SCREEN -->
+    <div id="register-success-screen" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 text-center space-y-4 shadow-sm">
+        <div class="w-14 h-14 mx-auto rounded-full bg-[#f4f7f1] text-[#2a4d14] flex items-center justify-center">
+          <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+        </div>
+
+        <div class="space-y-1">
+          <span id="success-reg-code" class="inline-block px-3 py-1 rounded-full bg-[#f4f7f1] text-[#2a4d14] font-mono text-xs font-bold tracking-wider"></span>
+          <h2 class="text-xl sm:text-2xl font-bold text-[#111111]">Đăng ký thành công!</h2>
+          <p id="success-trip-summary" class="text-xs sm:text-sm text-neutral-600"></p>
+        </div>
+
+        <div id="success-members-summary" class="text-left bg-[#faf9f6] rounded-xl border border-neutral-200 p-4 space-y-2.5 text-xs"></div>
+
+        <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+          <button
+            type="button"
+            id="btn-confirm-zalo"
+            class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+            </svg>
+            <span>Xác nhận lại qua Zalo</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-register-another"
+            class="w-full sm:w-auto px-5 py-3 rounded-xl border border-neutral-300 hover:border-[#111111] text-[#111111] text-sm font-medium transition-colors"
+          >
+            Đăng ký thêm
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bg-white border-t border-neutral-200 mt-auto">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between text-xs text-neutral-500">
+      <span>&copy; <span id="footer-year"></span> <span data-site-title class="font-bold text-[#2a4d14]">GO WITH SU</span></span>
+      <a href="index.html" class="hover:text-[#2a4d14]">Trang chủ</a>
+    </div>
+  </footer>
+
+  <script src="js/config.js?v=20261221c"></script>
+  <script src="js/api.js?v=20261221c"></script>
+  <script src="js/register.js?v=20261221c"></script>
+</body>
+</html>

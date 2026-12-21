@@ -195,6 +195,18 @@
       renderPhotosGrid();
     });
 
+    document.getElementById('view-photo-btn')?.addEventListener('click', () => {
+      state.viewMode = 'photo';
+      updateViewModeButtons();
+      renderPhotosGrid();
+    });
+
+    document.getElementById('view-video-btn')?.addEventListener('click', () => {
+      state.viewMode = 'video';
+      updateViewModeButtons();
+      renderPhotosGrid();
+    });
+
     document.getElementById('view-fav-btn')?.addEventListener('click', () => {
       state.viewMode = 'fav';
       updateViewModeButtons();
@@ -202,6 +214,18 @@
     });
 
     document.getElementById('download-zip-btn')?.addEventListener('click', handleBatchZipDownload);
+
+    // Video Lightbox controls
+    document.getElementById('vlb-close-btn')?.addEventListener('click', closeVideoLightbox);
+    document.getElementById('vlb-prev-btn')?.addEventListener('click', () => stepVideoLightbox(-1));
+    document.getElementById('vlb-next-btn')?.addEventListener('click', () => stepVideoLightbox(1));
+    document.getElementById('vlb-fav-btn')?.addEventListener('click', () => {
+      const visible = getVisiblePhotos();
+      const item = visible[state.lightboxIndex];
+      if (!item) return;
+      toggleFavorite(item.id);
+      updateVideoLightboxMeta();
+    });
 
     // Lightbox / Su Photo Studio controls
     document.getElementById('lb-close-btn')?.addEventListener('click', closeLightbox);
@@ -250,6 +274,13 @@
       const pinModal = document.getElementById('pin-modal');
       if (pinModal && !pinModal.classList.contains('hidden') && e.key === 'Escape') {
         closePinModal();
+        return;
+      }
+      const vlb = document.getElementById('video-lightbox');
+      if (vlb && !vlb.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeVideoLightbox();
+        if (e.key === 'ArrowLeft') stepVideoLightbox(-1);
+        if (e.key === 'ArrowRight') stepVideoLightbox(1);
         return;
       }
       const lb = document.getElementById('gallery-lightbox');
@@ -466,13 +497,22 @@
         .map((item, idx) => {
           if (typeof item === 'string') {
             const id = cfg.extractDriveFileId(item);
-            return id ? { id, name: `photo-${idx + 1}.jpg` } : null;
+            return id ? { id, name: `photo-${idx + 1}.jpg`, mediaType: 'image', mimeType: '', size: 0 } : null;
           }
           const id = cfg.extractDriveFileId(item.id || item.file_id || item.fileId || '');
           if (!id) return null;
+          const name = item.name || item.file_name || item.fileName || `photo-${idx + 1}.jpg`;
+          const mimeType = String(item.mimeType || item.mime_type || '');
+          const isVid =
+            String(item.mediaType || '').toLowerCase() === 'video' ||
+            mimeType.toLowerCase().startsWith('video/') ||
+            /\.(mp4|mov|m4v|webm|avi|mkv|3gp)$/i.test(name);
           return {
             id,
-            name: item.name || item.file_name || item.fileName || `photo-${idx + 1}.jpg`,
+            name,
+            mimeType,
+            size: Number(item.size) || 0,
+            mediaType: isVid ? 'video' : 'image',
           };
         })
         .filter(Boolean);
@@ -634,14 +674,42 @@
     state.editedPreviews = {};
   }
 
+  function isVideoItem(item) {
+    if (!item) return false;
+    return (
+      item.mediaType === 'video' ||
+      String(item.mimeType || '').toLowerCase().startsWith('video/') ||
+      /\.(mp4|mov|m4v|webm|avi|mkv|3gp)$/i.test(item.name || '')
+    );
+  }
+
+  function formatFileSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return '';
+    if (n >= 1024 * 1024 * 1024) return `${(n / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(n / 1024))} KB`;
+  }
+
+  function getDriveVideoPreviewUrl(fileId) {
+    const id = cfg.extractDriveFileId(fileId);
+    return `https://drive.google.com/file/d/${encodeURIComponent(id)}/preview`;
+  }
+
+  function getDriveVideoDownloadUrl(fileId) {
+    const id = cfg.extractDriveFileId(fileId);
+    return `https://drive.usercontent.google.com/download?id=${encodeURIComponent(id)}&export=download&confirm=t`;
+  }
+
   function updateViewerAlbumMeta() {
     const metaEl = document.getElementById('viewer-album-meta');
     if (!metaEl || !state.currentAlbum) return;
-    const editedCount = state.photos.filter((p) => hasSavedEdit(p.id)).length;
-    const parts = [
-      `Ngày đi: ${cfg.formatDateVN(state.currentAlbum.trip_date)}`,
-      `${state.photos.length} ảnh`,
-    ];
+    const imgCount = state.photos.filter((p) => !isVideoItem(p)).length;
+    const vidCount = state.photos.filter((p) => isVideoItem(p)).length;
+    const editedCount = state.photos.filter((p) => !isVideoItem(p) && hasSavedEdit(p.id)).length;
+    const parts = [`Ngày đi: ${cfg.formatDateVN(state.currentAlbum.trip_date)}`];
+    if (imgCount > 0 || vidCount === 0) parts.push(`${imgCount} ảnh`);
+    if (vidCount > 0) parts.push(`${vidCount} video`);
     if (editedCount > 0) {
       parts.push(`${editedCount} ảnh đã chỉnh`);
     }
@@ -1197,49 +1265,76 @@
     if (state.viewMode === 'fav') {
       return base.filter((p) => state.favorites.has(String(p.id)));
     }
+    if (state.viewMode === 'photo') {
+      return base.filter((p) => !isVideoItem(p));
+    }
+    if (state.viewMode === 'video') {
+      return base.filter((p) => isVideoItem(p));
+    }
     return base;
   }
 
   function updateCounters() {
     const allEl = document.getElementById('count-all-photos');
+    const onlyPhotoEl = document.getElementById('count-only-photos');
+    const videoEl = document.getElementById('count-videos');
     const favEl = document.getElementById('count-fav-photos');
+    const photoBtn = document.getElementById('view-photo-btn');
+    const videoBtn = document.getElementById('view-video-btn');
     const zipLabel = document.getElementById('download-zip-label');
     const zipBtn = document.getElementById('download-zip-btn');
 
-    const scopedPhotos = getFaceFilteredPhotos();
+    const scopedItems = getFaceFilteredPhotos();
     const isFaceFiltered = state.faceFilter.mode !== 'none';
-    const total = scopedPhotos.length;
-    const favCount = scopedPhotos.filter((p) => state.favorites.has(String(p.id))).length;
+    const total = scopedItems.length;
+    const allVideosTotal = state.photos.filter((p) => isVideoItem(p)).length;
+    const photoOnlyItems = scopedItems.filter((p) => !isVideoItem(p));
+    const videoOnlyItems = scopedItems.filter((p) => isVideoItem(p));
+    const favItems = scopedItems.filter((p) => state.favorites.has(String(p.id)));
+    const favPhotoItems = favItems.filter((p) => !isVideoItem(p));
 
     if (allEl) allEl.textContent = String(total);
-    if (favEl) favEl.textContent = String(favCount);
+    if (onlyPhotoEl) onlyPhotoEl.textContent = String(photoOnlyItems.length);
+    if (videoEl) videoEl.textContent = String(videoOnlyItems.length);
+    if (favEl) favEl.textContent = String(favItems.length);
+
+    // Show Ảnh / Video filter tabs automatically only when the album actually contains videos
+    const showMediaTabs = allVideosTotal > 0;
+    photoBtn?.classList.toggle('hidden', !showMediaTabs);
+    videoBtn?.classList.toggle('hidden', !showMediaTabs);
+
+    const zipTargetCount = favPhotoItems.length > 0 ? favPhotoItems.length : photoOnlyItems.length;
 
     if (zipLabel) {
-      if (favCount > 0) {
-        zipLabel.textContent = `Tải ${favCount} ảnh yêu thích (.ZIP)`;
+      if (favPhotoItems.length > 0) {
+        zipLabel.textContent = `Tải ${favPhotoItems.length} ảnh yêu thích (.ZIP)`;
       } else if (isFaceFiltered) {
-        zipLabel.textContent = `Tải ${total} ảnh đã lọc (.ZIP)`;
+        zipLabel.textContent = `Tải ${photoOnlyItems.length} ảnh đã lọc (.ZIP)`;
       } else {
-        zipLabel.textContent = `Tải tất cả (${total}) ảnh (.ZIP)`;
+        zipLabel.textContent = `Tải tất cả (${photoOnlyItems.length}) ảnh (.ZIP)`;
       }
     }
     if (zipBtn) {
-      zipBtn.disabled = total === 0 || state.isZipping;
+      zipBtn.disabled = zipTargetCount === 0 || state.isZipping;
     }
   }
 
   function updateViewModeButtons() {
-    const allBtn = document.getElementById('view-all-btn');
-    const favBtn = document.getElementById('view-fav-btn');
-    if (!allBtn || !favBtn) return;
+    const activeCls = 'px-3 py-1.5 rounded-md bg-white text-[#2a4d14] shadow-sm transition-all';
+    const inactiveCls = 'px-3 py-1.5 rounded-md text-neutral-600 hover:text-[#111111] transition-all';
 
-    if (state.viewMode === 'all') {
-      allBtn.className = 'px-3 py-1.5 rounded-md bg-white text-[#2a4d14] shadow-sm transition-all';
-      favBtn.className = 'px-3 py-1.5 rounded-md text-neutral-600 hover:text-[#111111] transition-all inline-flex items-center gap-1';
-    } else {
-      favBtn.className = 'px-3 py-1.5 rounded-md bg-white text-[#2a4d14] shadow-sm transition-all inline-flex items-center gap-1';
-      allBtn.className = 'px-3 py-1.5 rounded-md text-neutral-600 hover:text-[#111111] transition-all';
-    }
+    const map = [
+      { id: 'view-all-btn', mode: 'all', extra: '' },
+      { id: 'view-photo-btn', mode: 'photo', extra: '' },
+      { id: 'view-video-btn', mode: 'video', extra: ' inline-flex items-center gap-1' },
+      { id: 'view-fav-btn', mode: 'fav', extra: ' inline-flex items-center gap-1' },
+    ];
+    map.forEach(({ id, mode, extra }) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const wasHidden = btn.classList.contains('hidden');
+      btn.className = `${wasHidden ? 'hidden ' : ''}${state.viewMode === mode ? activeCls : inactiveCls}${extra}`;
+    });
   }
 
   function renderPhotosGrid() {
@@ -1273,38 +1368,63 @@
     grid.innerHTML = visible
       .map((photo, idx) => {
         const pid = String(photo.id);
-        const thumbUrl = state.editedPreviews[pid] || cfg.getDriveImageUrl(photo.id, 'w600', 'album');
+        const isVid = isVideoItem(photo);
+        const thumbUrl = !isVid && state.editedPreviews[pid]
+          ? state.editedPreviews[pid]
+          : cfg.getDriveImageUrl(photo.id, 'w600', 'album');
         const isFav = state.favorites.has(pid);
-        const isEdited = hasSavedEdit(pid);
+        const isEdited = !isVid && hasSavedEdit(pid);
+        const sizeLabel = isVid ? formatFileSize(photo.size) : '';
 
         return `
-          <div data-photo-card-id="${cfg.escapeHtml(pid)}" class="masonry-item group relative rounded-2xl overflow-hidden bg-slate-200 shadow-sm hover:shadow-xl transition-shadow">
+          <div data-photo-card-id="${cfg.escapeHtml(pid)}" class="masonry-item group relative rounded-2xl overflow-hidden ${isVid ? 'bg-[#181816]' : 'bg-slate-200'} shadow-sm hover:shadow-xl transition-shadow">
             <img
               src="${thumbUrl}"
               alt="${cfg.escapeHtml(photo.name)}"
               loading="lazy"
+              onerror="this.onerror=null;this.src=window.GoWithSu.FALLBACK_IMAGES.album;"
               data-open-idx="${idx}"
               data-photo-img-id="${cfg.escapeHtml(pid)}"
-              class="photo-filter-target ${activeFilter.cssClass} w-full h-auto block cursor-zoom-in"
+              class="photo-filter-target ${activeFilter.cssClass} w-full h-auto block ${isVid ? 'cursor-pointer min-h-[160px] object-cover opacity-90 group-hover:opacity-100 transition-opacity' : 'cursor-zoom-in'}"
             />
 
-            <!-- Edited Draft Badge -->
-            <span
-              data-photo-edited-badge="${cfg.escapeHtml(pid)}"
-              class="${isEdited ? '' : 'hidden'} pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2a4d14]/90 text-white text-[10px] font-medium backdrop-blur-sm shadow-sm"
-            >
-              <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"/>
-              </svg>
-              <span>Đã chỉnh</span>
-            </span>
+            ${
+              isVid
+                ? `
+                  <!-- Centered Video Play Indicator -->
+                  <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <span class="w-12 h-12 rounded-full bg-black/60 backdrop-blur-sm border border-white/40 text-white flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:bg-[#2a4d14]/90 transition-all">
+                      <svg class="w-5 h-5 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M8 5.14v14l11-7-11-7z"/>
+                      </svg>
+                    </span>
+                  </div>
+                  <!-- Video Badge + File Size -->
+                  <span class="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/75 text-white text-[10px] font-semibold tracking-wide backdrop-blur-sm shadow-sm">
+                    <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                    <span>VIDEO${sizeLabel ? ` · ${cfg.escapeHtml(sizeLabel)}` : ''}</span>
+                  </span>
+                `
+                : `
+                  <!-- Edited Draft Badge -->
+                  <span
+                    data-photo-edited-badge="${cfg.escapeHtml(pid)}"
+                    class="${isEdited ? '' : 'hidden'} pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#2a4d14]/90 text-white text-[10px] font-medium backdrop-blur-sm shadow-sm"
+                  >
+                    <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"/>
+                    </svg>
+                    <span>Đã chỉnh</span>
+                  </span>
+                `
+            }
 
             <!-- Overlay Controls -->
             <div class="absolute inset-x-0 top-0 p-2.5 flex items-center justify-between opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity bg-gradient-to-b from-black/50 to-transparent">
               <button
                 type="button"
                 data-fav-id="${cfg.escapeHtml(photo.id)}"
-                aria-label="Yêu thích ảnh"
+                aria-label="${isVid ? 'Yêu thích video' : 'Yêu thích ảnh'}"
                 class="w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md transition-all active:scale-90 ${
                   isFav
                     ? 'bg-[#2a4d14] text-white shadow-md'
@@ -1319,9 +1439,9 @@
               <button
                 type="button"
                 data-dl-idx="${idx}"
-                aria-label="Tải ảnh này"
+                aria-label="${isVid ? 'Tải video gốc' : 'Tải ảnh này'}"
                 class="w-9 h-9 rounded-full bg-black/50 hover:bg-[#2a4d14] text-white flex items-center justify-center backdrop-blur-md transition-all active:scale-90"
-                title="Tải ảnh về máy"
+                title="${isVid ? `Tải video gốc${sizeLabel ? ` (${sizeLabel})` : ''}` : 'Tải ảnh về máy'}"
               >
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
@@ -2467,10 +2587,81 @@
     syncAllStudioInputs();
   }
 
-  function openLightbox(index) {
+  function openVideoLightbox(index) {
+    const visible = getVisiblePhotos();
+    const item = visible[index];
+    if (!item || !isVideoItem(item)) return;
+
     state.lightboxIndex = index;
+    const vlb = document.getElementById('video-lightbox');
+    const iframe = document.getElementById('vlb-iframe');
+    if (!vlb || !iframe) return;
+
+    iframe.src = getDriveVideoPreviewUrl(item.id);
+    updateVideoLightboxMeta();
+    vlb.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeVideoLightbox() {
+    const vlb = document.getElementById('video-lightbox');
+    const iframe = document.getElementById('vlb-iframe');
+    if (iframe) iframe.src = ''; // Stop playback & audio immediately
+    vlb?.classList.add('hidden');
+    document.body.style.overflow = '';
+    state.lightboxIndex = -1;
+  }
+
+  function updateVideoLightboxMeta() {
+    const visible = getVisiblePhotos();
+    const item = visible[state.lightboxIndex];
+    if (!item) return;
+
+    const counterEl = document.getElementById('vlb-counter');
+    const nameEl = document.getElementById('vlb-filename');
+    const dlBtn = document.getElementById('vlb-download-btn');
+    const dlLabel = document.getElementById('vlb-download-label');
+    const favIcon = document.getElementById('vlb-fav-icon');
+    const favBtn = document.getElementById('vlb-fav-btn');
+
+    const sizeStr = formatFileSize(item.size);
+    if (counterEl) counterEl.textContent = `${state.lightboxIndex + 1} / ${visible.length}`;
+    if (nameEl) nameEl.textContent = sizeStr ? `${item.name} (${sizeStr})` : item.name;
+    if (dlBtn) dlBtn.href = getDriveVideoDownloadUrl(item.id);
+    if (dlLabel) dlLabel.textContent = sizeStr ? `Tải (${sizeStr})` : 'Tải video';
+
+    const isFav = state.favorites.has(String(item.id));
+    if (favIcon && favBtn) {
+      favIcon.setAttribute('fill', isFav ? 'currentColor' : 'none');
+      favBtn.className = isFav
+        ? 'p-1.5 rounded-lg border border-[#2a4d14] bg-[#2a4d14] text-white transition-colors'
+        : 'p-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#2a4d14] text-[#111111] transition-colors';
+    }
+  }
+
+  function stepVideoLightbox(delta) {
+    const visible = getVisiblePhotos();
+    if (visible.length <= 1) return;
+    const nextIdx = (state.lightboxIndex + delta + visible.length) % visible.length;
+    const nextItem = visible[nextIdx];
+    if (isVideoItem(nextItem)) {
+      openVideoLightbox(nextIdx);
+    } else {
+      closeVideoLightbox();
+      openLightbox(nextIdx);
+    }
+  }
+
+  function openLightbox(index) {
     const visible = getVisiblePhotos();
     const photo = visible[index];
+    if (!photo) return;
+    if (isVideoItem(photo)) {
+      openVideoLightbox(index);
+      return;
+    }
+
+    state.lightboxIndex = index;
     restoreStudioStateForPhoto(photo);
 
     const lb = document.getElementById('gallery-lightbox');
@@ -2506,11 +2697,18 @@
   function stepLightbox(delta) {
     const visible = getVisiblePhotos();
     if (visible.length <= 1) return;
-    // Preserve current photo's edits & refresh its album preview before moving to next/prev photo
+    // Preserve current photo's edits & refresh its album preview before moving to next/prev item
     commitCurrentPhotoEdit({ immediate: true, capturePreview: true });
 
-    state.lightboxIndex = (state.lightboxIndex + delta + visible.length) % visible.length;
-    restoreStudioStateForPhoto(visible[state.lightboxIndex]);
+    const nextIdx = (state.lightboxIndex + delta + visible.length) % visible.length;
+    const nextItem = visible[nextIdx];
+    if (isVideoItem(nextItem)) {
+      closeLightbox();
+      openVideoLightbox(nextIdx);
+      return;
+    }
+    state.lightboxIndex = nextIdx;
+    restoreStudioStateForPhoto(nextItem);
     loadPhotoIntoStudio();
   }
 
@@ -2931,6 +3129,17 @@
   }
 
   async function downloadSinglePhoto(photo) {
+    if (isVideoItem(photo)) {
+      const sizeStr = formatFileSize(photo.size);
+      cfg.showToast(
+        `Đang mở tải video gốc${sizeStr ? ` (${sizeStr})` : ''} từ Google Drive...`,
+        'info',
+        3000
+      );
+      window.open(getDriveVideoDownloadUrl(photo.id), '_blank', 'noopener,noreferrer');
+      return;
+    }
+
     const savedEdit = hasSavedEdit(photo.id) ? getSavedEdit(photo.id) : null;
     const filename = buildDownloadFilename(photo, savedEdit);
     cfg.showToast(
@@ -2969,10 +3178,13 @@
       return;
     }
 
-    const scopedPhotos = getFaceFilteredPhotos();
+    const scopedPhotos = getFaceFilteredPhotos().filter((p) => !isVideoItem(p));
     const favPhotos = scopedPhotos.filter((p) => state.favorites.has(String(p.id)));
     const targets = favPhotos.length > 0 ? favPhotos : scopedPhotos;
-    if (!targets.length) return;
+    if (!targets.length) {
+      cfg.showToast('Chức năng nén ZIP chỉ áp dụng cho ảnh (video tải riêng từng clip).', 'info', 3500);
+      return;
+    }
 
     if (favPhotos.length === 0 && targets.length > 30) {
       const proceed = window.confirm(

@@ -165,6 +165,12 @@
                 <button type="button" id="view-all-btn" class="px-3 py-1.5 rounded-md bg-white text-[#2a4d14] shadow-sm">
                   Tất cả (<span id="count-all-photos">0</span>)
                 </button>
+                <button type="button" id="view-photo-btn" class="hidden px-3 py-1.5 rounded-md text-neutral-600 hover:text-[#111111]">
+                  Ảnh (<span id="count-only-photos">0</span>)
+                </button>
+                <button type="button" id="view-video-btn" class="hidden px-3 py-1.5 rounded-md text-neutral-600 hover:text-[#111111] inline-flex items-center gap-1">
+                  Video (<span id="count-videos">0</span>)
+                </button>
                 <button type="button" id="view-fav-btn" class="px-3 py-1.5 rounded-md text-neutral-600 hover:text-[#111111] inline-flex items-center gap-1">
                   Yêu thích (<span id="count-fav-photos">0</span>)
                 </button>
@@ -802,6 +808,75 @@
     </div>
   </div>
 
+  <!-- VIDEO LIGHTBOX MODAL (GOOGLE DRIVE PREVIEW PLAYER + ORIGINAL DOWNLOAD) -->
+  <div id="video-lightbox" class="hidden fixed inset-0 z-50 bg-[#141413] text-[#111111] flex flex-col">
+    <!-- Top Editorial Bar -->
+    <div class="flex items-center justify-between gap-2 px-3 sm:px-5 h-14 bg-white border-b border-neutral-200 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#2a4d14] shrink-0">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="2" y="5" width="15" height="14" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 10l5-3v10l-5-3v-4z"/>
+          </svg>
+          <span class="hidden sm:inline">Su Video</span>
+        </span>
+        <span class="text-neutral-300 hidden sm:inline">·</span>
+        <span id="vlb-counter" class="text-xs font-medium text-neutral-600 shrink-0">1 / 1</span>
+        <span id="vlb-filename" class="text-xs italic text-neutral-400 truncate hidden md:inline"></span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="vlb-fav-btn" class="p-1.5 rounded-lg border border-neutral-200 bg-white hover:border-[#2a4d14] text-[#111111] transition-colors" title="Yêu thích">
+          <svg id="vlb-fav-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+          </svg>
+        </button>
+
+        <a
+          id="vlb-download-btn"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-medium transition-colors"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          <span id="vlb-download-label">Tải video</span>
+        </a>
+
+        <button type="button" id="vlb-close-btn" aria-label="Đóng" class="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-[#111111]">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Video Player Stage -->
+    <div class="flex-1 relative flex flex-col items-center justify-center p-3 sm:p-6 min-h-0">
+      <button type="button" id="vlb-prev-btn" aria-label="Mục trước" class="absolute left-2 sm:left-4 p-2 rounded-full bg-white/90 hover:bg-white text-[#111111] z-10 shadow-sm">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+
+      <div class="w-full max-w-5xl aspect-video max-h-[76vh] rounded-xl overflow-hidden bg-black border border-white/10 shadow-2xl">
+        <iframe
+          id="vlb-iframe"
+          src=""
+          title="Trình phát video chuyến đi"
+          allow="autoplay; fullscreen"
+          allowfullscreen
+          class="w-full h-full border-0"
+        ></iframe>
+      </div>
+
+      <p id="vlb-meta-note" class="mt-3 text-[11px] italic text-neutral-400 text-center px-4">
+        Video phát trực tiếp từ Google Drive (tự chọn chất lượng theo mạng). Nhấn "Tải video" để lưu bản gốc.
+      </p>
+
+      <button type="button" id="vlb-next-btn" aria-label="Mục tiếp" class="absolute right-2 sm:right-4 p-2 rounded-full bg-white/90 hover:bg-white text-[#111111] z-10 shadow-sm">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
   <!-- iOS / iPhone Save-to-Photos Sheet (z-[60] above Studio Modal) -->
   <div id="ios-save-modal" class="hidden fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
     <div class="modal-animate bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl border border-neutral-200">
@@ -901,10 +976,10 @@
     </div>
   </nav>
 
-  <script src="js/config.js?v=20261221b"></script>
-  <script src="js/api.js?v=20261221b"></script>
-  <script src="js/face-engine.js?v=20261221b"></script>
-  <script src="js/photo-studio.js?v=20261221b"></script>
-  <script src="js/gallery.js?v=20261221b"></script>
+  <script src="js/config.js?v=20261221c"></script>
+  <script src="js/api.js?v=20261221c"></script>
+  <script src="js/face-engine.js?v=20261221c"></script>
+  <script src="js/photo-studio.js?v=20261221c"></script>
+  <script src="js/gallery.js?v=20261221c"></script>
 </body>
 </html>
