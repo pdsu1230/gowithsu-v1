@@ -417,6 +417,137 @@ export async function onRequestPost(context) {
       return json({ status: 'success', data: { cluster_id: clusterId, label } });
     }
 
+    if (action === 'mergePeople') {
+      const albumId = String(body.album_id || '').trim();
+      const rawIds = Array.isArray(body.cluster_ids) ? body.cluster_ids : [];
+      const uniqueIds = Array.from(
+        new Set(rawIds.map((id) => String(id || '').trim()).filter(Boolean))
+      );
+      if (!albumId || uniqueIds.length < 2) {
+        return json({ status: 'error', message: 'Vui lòng chọn ít nhất 2 khuôn mặt để gộp.' }, 400);
+      }
+
+      const placeholders = uniqueIds.map(() => '?').join(', ');
+      const existingRows = await db
+        .prepare(
+          `SELECT cluster_id, label, avatar_data, sample_photo_id, photo_count
+           FROM album_people
+           WHERE album_id = ? AND cluster_id IN (${placeholders})
+           ORDER BY photo_count DESC, cluster_id ASC`
+        )
+        .bind(albumId, ...uniqueIds)
+        .all();
+
+      const matched = existingRows.results || [];
+      if (matched.length < 2) {
+        return json({ status: 'error', message: 'Không tìm thấy đủ nhóm khuôn mặt cần gộp.' }, 404);
+      }
+
+      // Keep the largest cluster as primary target; inherit first non-empty custom label & avatar
+      const target = matched[0];
+      const targetId = target.cluster_id;
+      const otherIds = matched.slice(1).map((m) => m.cluster_id);
+      const customLabel =
+        String(body.label || '').trim().slice(0, 60) ||
+        (matched.find((m) => String(m.label || '').trim())?.label || '');
+      const bestAvatar =
+        target.avatar_data || matched.find((m) => m.avatar_data)?.avatar_data || '';
+
+      const updateStmts = otherIds.map((oldId) =>
+        db
+          .prepare(`UPDATE album_faces SET cluster_id = ? WHERE album_id = ? AND cluster_id = ?`)
+          .bind(targetId, albumId, oldId)
+      );
+      await runChunkedBatch(db, updateStmts, 50);
+
+      // Recompute exact distinct photo count & average 128-d centroid for the merged person
+      const mergedFacesRes = await db
+        .prepare(`SELECT photo_id, descriptor_json FROM album_faces WHERE album_id = ? AND cluster_id = ?`)
+        .bind(albumId, targetId)
+        .all();
+
+      const mergedFaces = mergedFacesRes.results || [];
+      const distinctPhotos = new Set();
+      const sumVec = new Float64Array(128);
+      let vecCount = 0;
+
+      for (const f of mergedFaces) {
+        if (f.photo_id) distinctPhotos.add(f.photo_id);
+        try {
+          const d = JSON.parse(f.descriptor_json || '[]');
+          if (Array.isArray(d) && d.length === 128) {
+            for (let i = 0; i < 128; i++) sumVec[i] += Number(d[i]) || 0;
+            vecCount++;
+          }
+        } catch (e) {
+          // Ignore malformed vector
+        }
+      }
+
+      const centroid =
+        vecCount > 0
+          ? Array.from(sumVec).map((v) => Math.round((v / vecCount) * 10000) / 10000)
+          : [];
+
+      const finishStmts = [
+        db
+          .prepare(
+            `UPDATE album_people
+             SET label = ?, avatar_data = ?, photo_count = ?, centroid_json = ?, updated_at = datetime('now')
+             WHERE album_id = ? AND cluster_id = ?`
+          )
+          .bind(customLabel, bestAvatar, distinctPhotos.size, JSON.stringify(centroid), albumId, targetId),
+        ...otherIds.map((oldId) =>
+          db
+            .prepare(`DELETE FROM album_people WHERE album_id = ? AND cluster_id = ?`)
+            .bind(albumId, oldId)
+        ),
+      ];
+      await runChunkedBatch(db, finishStmts, 50);
+
+      const updatedPeopleRes = await db
+        .prepare(
+          `SELECT cluster_id, label, avatar_data, sample_photo_id, photo_count
+           FROM album_people
+           WHERE album_id = ?
+           ORDER BY photo_count DESC, cluster_id ASC`
+        )
+        .bind(albumId)
+        .all();
+
+      return json({
+        status: 'success',
+        data: {
+          merged_into: targetId,
+          merged_count: matched.length,
+          people: (updatedPeopleRes.results || []).map((p) => ({
+            cluster_id: p.cluster_id,
+            label: p.label || '',
+            avatar_data: p.avatar_data || '',
+            sample_photo_id: p.sample_photo_id || '',
+            photo_count: Number(p.photo_count) || 0,
+          })),
+        },
+      });
+    }
+
+    if (action === 'deletePerson') {
+      const albumId = String(body.album_id || '').trim();
+      const clusterId = String(body.cluster_id || '').trim();
+      if (!albumId || !clusterId) return json({ status: 'error', message: 'Thiếu tham số.' }, 400);
+
+      await db.batch([
+        db
+          .prepare(`UPDATE album_faces SET cluster_id = '' WHERE album_id = ? AND cluster_id = ?`)
+          .bind(albumId, clusterId),
+        db
+          .prepare(`DELETE FROM album_people WHERE album_id = ? AND cluster_id = ?`)
+          .bind(albumId, clusterId),
+      ]);
+
+      return json({ status: 'success', data: { deleted: true, cluster_id: clusterId } });
+    }
+
     if (action === 'clearAlbumFaces') {
       const albumId = String(body.album_id || '').trim();
       if (!albumId) return json({ status: 'error', message: 'Thiếu album_id.' }, 400);

@@ -933,23 +933,46 @@
           </div>
         </div>
 
-        <!-- Detected People Clusters (Editable Optional Names) -->
+        <!-- Detected People Clusters (Multi-Select Manual Merge + Editable Names + Remove) -->
         <div class="space-y-3">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h4 class="text-xs font-bold uppercase tracking-wider text-neutral-600">
               Thành viên đã nhận diện (<span id="fs-people-count">0</span>)
             </h4>
-            <span class="text-[11px] italic text-neutral-400">Có thể gõ tên tùy chọn (tự lưu)</span>
+            <span class="text-[11px] italic text-neutral-400">Chạm vào ảnh để chọn nhiều khuôn mặt cần gộp</span>
           </div>
-          <div id="fs-people-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[340px] overflow-y-auto pr-1"></div>
+
+          <!-- Manual Merge Action Bar (shown when 1+ faces selected) -->
+          <div id="fs-merge-bar" class="hidden p-3 rounded-xl bg-[#f4f7f1] border border-[#2a4d14]/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="fs-selected-count" class="font-semibold text-[#1f3b0e]">Đã chọn 0 khuôn mặt</span>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="fs-clear-select-btn"
+                class="px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-neutral-700 text-xs font-medium hover:border-[#111111]"
+              >
+                Bỏ chọn
+              </button>
+              <button
+                type="button"
+                id="fs-merge-btn"
+                disabled
+                class="px-3.5 py-1.5 rounded-lg bg-[#2a4d14] hover:bg-[#1f3b0e] text-white text-xs font-semibold transition-colors disabled:opacity-40"
+              >
+                Gộp thành 1 người
+              </button>
+            </div>
+          </div>
+
+          <div id="fs-people-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[360px] overflow-y-auto pr-1"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="js/config.js?v=20261221c"></script>
-  <script src="js/api.js?v=20261221c"></script>
-  <script src="js/face-engine.js?v=20261221c"></script>
-  <script src="js/admin.js?v=20261221c"></script>
+  <script src="js/config.js?v=20261222"></script>
+  <script src="js/api.js?v=20261222"></script>
+  <script src="js/face-engine.js?v=20261222"></script>
+  <script src="js/admin.js?v=20261222"></script>
 </body>
 </html>

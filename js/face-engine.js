@@ -245,7 +245,7 @@
    * Preserves custom admin labels & existing avatars across incremental scans.
    */
   function clusterFaces(allFaces, existingPeople = [], options = {}) {
-    const { assignThreshold = 0.48, mergeThreshold = 0.43 } = options;
+    const { assignThreshold = 0.52, mergeThreshold = 0.48 } = options;
     const validFaces = (allFaces || []).filter(
       (f) => Array.isArray(f.descriptor) && f.descriptor.length === 128
     );
@@ -259,16 +259,23 @@
 
     const clusters = []; // { faces: [], photoSet: Set, centroid: number[] }
 
-    // Pass 1: Greedy centroid assignment (cannot put 2 faces from the same photo into 1 person)
+    // Pass 1: Hybrid centroid + nearest-exemplar assignment (cannot put 2 faces from the same photo into 1 person)
     for (const face of sorted) {
       let bestCluster = null;
       let bestDist = assignThreshold;
 
       for (const cl of clusters) {
         if (cl.photoSet.has(face.photo_id)) continue;
-        const dist = euclideanDistance(face.descriptor, cl.centroid);
-        if (dist <= bestDist) {
-          bestDist = dist;
+        const centroidDist = euclideanDistance(face.descriptor, cl.centroid);
+        let minMemberDist = centroidDist;
+        const sampleLimit = Math.min(cl.faces.length, 6);
+        for (let k = 0; k < sampleLimit; k++) {
+          const md = euclideanDistance(face.descriptor, cl.faces[k].descriptor);
+          if (md < minMemberDist) minMemberDist = md;
+        }
+        const effectiveDist = Math.min(centroidDist, minMemberDist * 1.03);
+        if (effectiveDist <= bestDist) {
+          bestDist = effectiveDist;
           bestCluster = cl;
         }
       }

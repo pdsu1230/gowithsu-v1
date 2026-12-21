@@ -25,6 +25,7 @@
       isScanning: false,
       abortRequested: false,
       people: [],
+      selectedIds: new Set(),
     },
     config: {},
     tours: [],
@@ -1701,6 +1702,74 @@
       const statusEl = document.getElementById('fs-status-text');
       if (statusEl) statusEl.textContent = 'Đang dừng và lưu các ảnh đã quét...';
     });
+
+    document.getElementById('fs-clear-select-btn')?.addEventListener('click', () => {
+      state.faceScan.selectedIds.clear();
+      updateFaceMergeBar();
+      if (state.faceScan.album) {
+        renderFaceScanPeopleGrid(state.faceScan.album.album_id, state.faceScan.people);
+      }
+    });
+
+    document.getElementById('fs-merge-btn')?.addEventListener('click', handleMergeSelectedPeople);
+  }
+
+  function updateFaceMergeBar() {
+    const bar = document.getElementById('fs-merge-bar');
+    const countEl = document.getElementById('fs-selected-count');
+    const mergeBtn = document.getElementById('fs-merge-btn');
+    const n = state.faceScan.selectedIds.size;
+
+    bar?.classList.toggle('hidden', n === 0);
+    if (countEl) {
+      countEl.textContent =
+        n >= 2
+          ? `Đã chọn ${n} khuôn mặt — sẵn sàng gộp thành 1 người`
+          : `Đã chọn ${n} khuôn mặt (chọn thêm ít nhất 1 mặt nữa để gộp)`;
+    }
+    if (mergeBtn) {
+      mergeBtn.disabled = n < 2 || state.faceScan.isScanning;
+    }
+  }
+
+  async function handleMergeSelectedPeople() {
+    const album = state.faceScan.album;
+    const ids = Array.from(state.faceScan.selectedIds);
+    if (!album || ids.length < 2) return;
+
+    const btn = document.getElementById('fs-merge-btn');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Đang gộp...';
+    }
+
+    try {
+      const res = await callFacesApi({
+        action: 'mergePeople',
+        album_id: album.album_id,
+        cluster_ids: ids,
+      });
+
+      state.faceScan.selectedIds.clear();
+      state.faceScan.people = res.people || [];
+      updateFaceMergeBar();
+      renderFaceScanPeopleGrid(album.album_id, state.faceScan.people);
+
+      const summaryEl = document.getElementById('fs-summary-text');
+      const albumFs = state.faceSummary[String(album.album_id)];
+      if (summaryEl && albumFs) {
+        summaryEl.textContent = `Đã quét ${albumFs.scannedPhotos} ảnh · ${albumFs.totalFaces} khuôn mặt · ${state.faceScan.people.length} thành viên`;
+      }
+      await loadFaceAdminSummary();
+      cfg.showToast(`Đã gộp ${res.merged_count || ids.length} khuôn mặt thành 1 thành viên!`, 'success', 3000);
+    } catch (err) {
+      cfg.showToast(err.message || 'Gộp khuôn mặt thất bại.', 'error');
+    } finally {
+      if (btn) {
+        btn.textContent = 'Gộp thành 1 người';
+        updateFaceMergeBar();
+      }
+    }
   }
 
   async function openFaceScanModal(album) {
@@ -1708,6 +1777,8 @@
     state.faceScan.isScanning = false;
     state.faceScan.abortRequested = false;
     state.faceScan.people = [];
+    state.faceScan.selectedIds.clear();
+    updateFaceMergeBar();
 
     const modal = document.getElementById('face-scan-modal');
     const titleEl = document.getElementById('fs-album-title');
@@ -1768,19 +1839,51 @@
     }
 
     grid.innerHTML = people
-      .map(
-        (p) => `
-          <div class="p-3 rounded-xl bg-[#faf9f6] border border-neutral-200 flex flex-col items-center gap-2 text-center">
-            <div class="relative">
+      .map((p) => {
+        const selected = state.faceScan.selectedIds.has(p.cluster_id);
+        return `
+          <div class="relative p-3 rounded-xl border transition-all flex flex-col items-center gap-2 text-center ${
+            selected
+              ? 'bg-[#f4f7f1] border-[#2a4d14] ring-1 ring-[#2a4d14]'
+              : 'bg-[#faf9f6] border-neutral-200 hover:border-[#2a4d14]/50'
+          }">
+            <!-- Remove stranger/noise cluster -->
+            <button
+              type="button"
+              data-del-cluster="${cfg.escapeHtml(p.cluster_id)}"
+              title="Ẩn/xóa khuôn mặt rác này khỏi thanh tìm kiếm"
+              class="absolute top-1.5 right-1.5 w-5 h-5 rounded-full text-neutral-400 hover:bg-red-50 hover:text-red-600 flex items-center justify-center transition-colors"
+              aria-label="Xóa nhóm khuôn mặt này"
+            >
+              <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+
+            <!-- Selectable Circular Face Avatar -->
+            <button
+              type="button"
+              data-select-cluster="${cfg.escapeHtml(p.cluster_id)}"
+              title="Chạm để chọn gộp khuôn mặt này"
+              class="relative focus:outline-none group"
+            >
               <img
                 src="${p.avatar_data || cfg.FALLBACK_IMAGES.album}"
                 alt="${cfg.escapeHtml(p.label || p.cluster_id)}"
-                class="w-16 h-16 rounded-full object-cover border-2 border-white shadow-sm bg-neutral-200"
+                class="w-16 h-16 rounded-full object-cover shadow-sm bg-neutral-200 transition-all ${
+                  selected
+                    ? 'border-2 border-[#2a4d14] scale-[1.03]'
+                    : 'border-2 border-white group-hover:border-[#2a4d14]/60'
+                }"
               />
-              <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#2a4d14] text-white text-[9px] font-bold leading-none">
+              ${
+                selected
+                  ? '<span class="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-[#2a4d14] text-white flex items-center justify-center shadow"><svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>'
+                  : ''
+              }
+              <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-full bg-[#111111] text-white text-[9px] font-bold leading-none">
                 ${p.photo_count || 0}
               </span>
-            </div>
+            </button>
+
             <input
               type="text"
               value="${cfg.escapeHtml(p.label || '')}"
@@ -1789,9 +1892,47 @@
               class="w-full px-2 py-1 rounded-md border border-neutral-200 bg-white text-[11px] text-center text-[#111111] placeholder:text-neutral-400 focus:outline-none focus:border-[#2a4d14]"
             />
           </div>
-        `
-      )
+        `;
+      })
       .join('');
+
+    grid.querySelectorAll('[data-select-cluster]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.faceScan.isScanning) return;
+        const cid = btn.dataset.selectCluster;
+        if (state.faceScan.selectedIds.has(cid)) {
+          state.faceScan.selectedIds.delete(cid);
+        } else {
+          state.faceScan.selectedIds.add(cid);
+        }
+        updateFaceMergeBar();
+        renderFaceScanPeopleGrid(albumId, state.faceScan.people);
+      });
+    });
+
+    grid.querySelectorAll('[data-del-cluster]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (state.faceScan.isScanning) return;
+        const cid = btn.dataset.delCluster;
+        if (!window.confirm('Ẩn khuôn mặt này khỏi danh sách thành viên? (Ảnh gốc không bị xóa)')) return;
+        try {
+          await callFacesApi({
+            action: 'deletePerson',
+            album_id: albumId,
+            cluster_id: cid,
+          });
+          state.faceScan.selectedIds.delete(cid);
+          state.faceScan.people = state.faceScan.people.filter((x) => x.cluster_id !== cid);
+          updateFaceMergeBar();
+          renderFaceScanPeopleGrid(albumId, state.faceScan.people);
+          await loadFaceAdminSummary();
+          cfg.showToast('Đã ẩn nhóm khuôn mặt này.', 'success', 2000);
+        } catch (err) {
+          cfg.showToast(err.message || 'Không thể xóa nhóm khuôn mặt.', 'error');
+        }
+      });
+    });
 
     grid.querySelectorAll('[data-rename-cluster]').forEach((inp) => {
       let lastSaved = inp.value.trim();
@@ -1806,6 +1947,8 @@
             label: nextVal,
           });
           lastSaved = nextVal;
+          const person = state.faceScan.people.find((x) => x.cluster_id === inp.dataset.renameCluster);
+          if (person) person.label = nextVal;
           cfg.showToast(nextVal ? `Đã lưu tên "${nextVal}"` : 'Đã xóa tên hiển thị', 'success', 1800);
         } catch (err) {
           cfg.showToast(err.message || 'Không thể lưu tên.', 'error');
