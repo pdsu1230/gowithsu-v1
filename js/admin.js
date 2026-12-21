@@ -1327,6 +1327,18 @@
     });
   }
 
+  function resolvePagesApiUrl(endpoint) {
+    if (typeof cfg.getPagesApiUrl === 'function') {
+      return cfg.getPagesApiUrl(endpoint);
+    }
+    const clean = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const host = window.location.hostname || '';
+    if (!host || host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:') {
+      return `https://gowithsu.io.vn${clean}`;
+    }
+    return clean;
+  }
+
   async function loadAnalyticsData() {
     const token = api.getAdminToken();
     if (!token) return;
@@ -1342,16 +1354,14 @@
     }
 
     try {
-      const resp = await fetch(
-        cfg.getPagesApiUrl(`/api/stats?days=${encodeURIComponent(state.analyticsDays)}`),
-        {
-          method: 'GET',
-          headers: {
-            'X-Admin-Token': token,
-          },
-          cache: 'no-store',
-        }
-      );
+      const statsUrl = resolvePagesApiUrl(`/api/stats?days=${encodeURIComponent(state.analyticsDays)}`);
+      const resp = await fetch(statsUrl, {
+        method: 'GET',
+        headers: {
+          'X-Admin-Token': token,
+        },
+        cache: 'no-store',
+      });
 
       const contentType = resp.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
@@ -1572,9 +1582,10 @@
      ========================================================================= */
   async function callFacesApi(body) {
     const token = api.getAdminToken();
+    const apiUrl = resolvePagesApiUrl('/api/faces');
     let resp;
     try {
-      resp = await fetch(cfg.getPagesApiUrl('/api/faces'), {
+      resp = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1585,16 +1596,16 @@
       });
     } catch (netErr) {
       throw new Error(
-        'Không thể kết nối API /api/faces (chưa deploy lên Cloudflare Pages hoặc mất kết nối mạng).'
+        `Không thể kết nối API /api/faces (${netErr?.message || 'lỗi mạng'}).`
       );
     }
     const contentType = resp.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
-      throw new Error('API /api/faces chưa được deploy lên Cloudflare Pages (gowithsu.io.vn).');
+      throw new Error(`API /api/faces trả về dữ liệu không hợp lệ (HTTP ${resp.status}).`);
     }
     const payload = await resp.json();
     if (!resp.ok || payload.status !== 'success') {
-      throw new Error(payload.message || 'Lỗi kết nối dịch vụ khuôn mặt.');
+      throw new Error(payload.message || `Lỗi dịch vụ khuôn mặt (HTTP ${resp.status}).`);
     }
     return payload.data;
   }

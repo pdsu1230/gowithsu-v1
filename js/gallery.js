@@ -917,7 +917,14 @@
   async function loadAlbumFacesIndex(albumId, pinCode) {
     if (!albumId || !pinCode) return;
     try {
-      const resp = await fetch(cfg.getPagesApiUrl('/api/faces'), {
+      const host = window.location.hostname || '';
+      const facesUrl =
+        typeof cfg.getPagesApiUrl === 'function'
+          ? cfg.getPagesApiUrl('/api/faces')
+          : !host || host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:'
+            ? 'https://gowithsu.io.vn/api/faces'
+            : '/api/faces';
+      const resp = await fetch(facesUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
