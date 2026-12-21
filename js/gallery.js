@@ -2675,8 +2675,12 @@
         if (!resp.ok) throw new Error('Không thể tải file gốc từ Google Drive.');
         const rawBlob = await resp.blob();
         const filename = `${base}-original.jpg`;
-        saveBlobFile(rawBlob, filename);
-        cfg.showToast('Đã lưu ảnh Original (kích thước gốc)!', 'success', 3200);
+        const outcome = await saveImageForDevice(rawBlob, filename);
+        if (outcome === 'downloaded') {
+          cfg.showToast('Đã lưu ảnh Original (kích thước gốc)!', 'success', 3200);
+        } else if (outcome === 'shared') {
+          cfg.showToast('Chọn "Lưu hình ảnh" để lưu vào ứng dụng Ảnh!', 'success', 3200);
+        }
         return;
       }
 
@@ -2690,21 +2694,142 @@
 
       const sizeTag = mode === 'original' ? 'original' : 'mxh-2048px';
       const filename = `${base}${lookTag}-${sizeTag}.jpg`;
-      saveBlobFile(blob, filename);
+      const outcome = await saveImageForDevice(blob, filename);
 
-      cfg.showToast(
-        mode === 'original'
-          ? `Đã lưu ảnh Original (${width}×${height}px)!`
-          : `Đã lưu ảnh chuẩn MXH (${width}×${height}px)!`,
-        'success',
-        3400
-      );
+      if (outcome === 'downloaded') {
+        cfg.showToast(
+          mode === 'original'
+            ? `Đã lưu ảnh Original (${width}×${height}px)!`
+            : `Đã lưu ảnh chuẩn MXH (${width}×${height}px)!`,
+          'success',
+          3400
+        );
+      } else if (outcome === 'shared') {
+        cfg.showToast('Đã mở bảng lưu vào ứng dụng Ảnh!', 'success', 3000);
+      }
     } catch (err) {
       cfg.showToast(err.message || 'Xuất ảnh thất bại.', 'error');
     } finally {
       if (btn) btn.disabled = false;
       if (label) label.textContent = 'Lưu';
     }
+  }
+
+  let pendingIosSave = null; // { blob, file, filename, previewUrl }
+
+  function isIOSDevice() {
+    const ua = navigator.userAgent || '';
+    return /iP(hone|ad|od)/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function closeIosSaveModal() {
+    document.getElementById('ios-save-modal')?.classList.add('hidden');
+    if (pendingIosSave?.previewUrl) {
+      URL.revokeObjectURL(pendingIosSave.previewUrl);
+    }
+    pendingIosSave = null;
+  }
+
+  function bindIosSaveModalEvents() {
+    const modal = document.getElementById('ios-save-modal');
+    if (!modal || modal.dataset.bound === 'true') return;
+    modal.dataset.bound = 'true';
+
+    document.getElementById('ios-save-close-btn')?.addEventListener('click', closeIosSaveModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeIosSaveModal();
+    });
+
+    document.getElementById('ios-save-share-btn')?.addEventListener('click', async () => {
+      if (!pendingIosSave) return;
+      const { file, blob, filename } = pendingIosSave;
+      if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        try {
+          await navigator.share({ files: [file], title: filename });
+          closeIosSaveModal();
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      saveBlobFile(blob, filename);
+      closeIosSaveModal();
+      cfg.showToast('Đã tải ảnh vào ứng dụng Tệp (Downloads).', 'info', 3000);
+    });
+
+    document.getElementById('ios-save-files-btn')?.addEventListener('click', () => {
+      if (!pendingIosSave) return;
+      const { blob, filename } = pendingIosSave;
+      saveBlobFile(blob, filename);
+      closeIosSaveModal();
+      cfg.showToast('Đã tải ảnh vào ứng dụng Tệp (Downloads).', 'success', 3000);
+    });
+  }
+
+  function openIosSaveModal(blob, file, filename) {
+    bindIosSaveModalEvents();
+    if (pendingIosSave?.previewUrl) {
+      URL.revokeObjectURL(pendingIosSave.previewUrl);
+    }
+    const previewUrl = URL.createObjectURL(blob);
+    pendingIosSave = { blob, file, filename, previewUrl };
+
+    const imgEl = document.getElementById('ios-save-preview');
+    const nameEl = document.getElementById('ios-save-filename');
+    const shareBtn = document.getElementById('ios-save-share-btn');
+    if (imgEl) imgEl.src = previewUrl;
+    if (nameEl) nameEl.textContent = filename;
+    if (shareBtn) {
+      const canShareFile =
+        typeof navigator.share === 'function' &&
+        (!navigator.canShare || navigator.canShare({ files: [file] }));
+      shareBtn.classList.toggle('hidden', !canShareFile);
+    }
+    document.getElementById('ios-save-modal')?.classList.remove('hidden');
+  }
+
+  /**
+   * Smart device-aware image saving:
+   * - On iPhone/iPad (iOS): opens native iOS Share Sheet ("Lưu hình ảnh" -> Photos app),
+   *   with an instant Ready-to-Save modal fallback if async export exceeded Safari's gesture timer.
+   * - On Android / Desktop: downloads directly as a file.
+   */
+  async function saveImageForDevice(blob, filename) {
+    if (!isIOSDevice()) {
+      saveBlobFile(blob, filename);
+      return 'downloaded';
+    }
+
+    const mime = blob.type && blob.type.startsWith('image/') ? blob.type : 'image/jpeg';
+    let file = null;
+    try {
+      file = new File([blob], filename, { type: mime });
+    } catch (err) {
+      file = null;
+    }
+
+    const canNativeShare =
+      file &&
+      typeof navigator.share === 'function' &&
+      (!navigator.canShare || navigator.canShare({ files: [file] }));
+
+    if (canNativeShare) {
+      try {
+        await navigator.share({ files: [file], title: filename });
+        return 'shared';
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          return 'cancelled';
+        }
+        // Safari expired transient user activation while fetching/rendering -> show 1-tap iOS Photos modal
+        openIosSaveModal(blob, file, filename);
+        return 'modal';
+      }
+    }
+
+    // Older iOS without File share: still show long-press preview + Files fallback
+    openIosSaveModal(blob, file, filename);
+    return 'modal';
   }
 
   function saveBlobFile(blob, filename) {
@@ -2816,12 +2941,16 @@
 
     try {
       const blob = await renderPhotoBlob(photo, savedEdit, { mode: 'original', quality: 0.94 });
-      saveBlobFile(blob, filename);
-      cfg.showToast(
-        savedEdit ? 'Đã tải ảnh đã chỉnh màu về máy!' : 'Đã tải ảnh về máy!',
-        'success',
-        2800
-      );
+      const outcome = await saveImageForDevice(blob, filename);
+      if (outcome === 'downloaded') {
+        cfg.showToast(
+          savedEdit ? 'Đã tải ảnh đã chỉnh màu về máy!' : 'Đã tải ảnh về máy!',
+          'success',
+          2800
+        );
+      } else if (outcome === 'shared') {
+        cfg.showToast('Chọn "Lưu hình ảnh" để lưu vào ứng dụng Ảnh!', 'success', 3000);
+      }
     } catch (err) {
       console.warn('Direct/Canvas download blocked, opening original Drive URL:', err);
       cfg.showToast(
